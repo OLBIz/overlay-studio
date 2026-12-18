@@ -1,0 +1,16 @@
+node_modules/
+release/
+dist/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+spotify.bin
+studio.json
+studio.json.*
+*.pem
+*.p12
+*.pfx
+.DS_Store
+Thumbs.db
