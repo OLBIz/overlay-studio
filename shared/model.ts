@@ -1,3 +1,4 @@
+import { serviceKeys, boundService } from "./services";
 import { z } from "zod";
 import {
   definition,
@@ -41,6 +42,14 @@ export function makeItem(name: string, kind: Kind = definition.id): Item {
     config: { ...w.defaults },
   };
 }
+const language = z.enum(["en", "ru"]),
+  theme = z.enum(["dark", "light"]);
+const service = z.enum(serviceKeys);
+const appId = z
+  .string()
+  .min(1)
+  .max(512)
+  .regex(/^[^@\0][^\0]*$/);
 export const dataSchema = z
   .object({
     version: z.literal(1),
@@ -48,9 +57,17 @@ export const dataSchema = z
     port,
     tray: z.boolean(),
     startup: z.boolean(),
+    language: language.default("en"),
+    theme: theme.default("dark"),
+    player: z.string().max(512).default(""),
+    bindings: z.partialRecord(service, appId).default({}),
     clientId: z.string().regex(/^([a-zA-Z0-9]{32})?$/),
   })
-  .strict();
+  .strict()
+  .refine((d) => {
+    const key = boundService(d.player);
+    return !key || !!d.bindings[key];
+  });
 export type Data = z.infer<typeof dataSchema>;
 export const initial = (): Data => ({
   version: 1,
@@ -59,6 +76,10 @@ export const initial = (): Data => ({
   tray: true,
   startup: false,
   clientId: "",
+  player: "",
+  bindings: {},
+  language: "en",
+  theme: "dark",
 });
 const playbackSchema = z
   .object({
@@ -141,19 +162,36 @@ export const action = z.discriminatedUnion("type", [
     type: z.literal("spotify"),
     op: z.enum(["disconnect", "open", "retry"]),
   }),
+  z.object({ type: z.literal("language"), language }),
+  z.object({ type: z.literal("theme"), theme }),
+  z.object({ type: z.literal("scan") }),
+  z.object({ type: z.literal("openService"), service }),
+  z.object({
+    type: z.literal("bind"),
+    service,
+    source: appId.or(z.literal("")),
+  }),
+  z.object({ type: z.literal("player"), source: z.string().max(512) }),
   z.object({ type: z.literal("read") }),
 ]);
 export type Action = z.infer<typeof action>;
 export type Status = { online: boolean; clients: number; error: string };
+export type MeterMode = "off" | "player" | "system" | "unavailable";
+export const levelsSchema = z.array(z.int().min(0).max(100)).length(7);
 export type Studio = Data & {
+  meter: MeterMode;
   status: Status;
   demo: Playback;
+  live: Playback;
+  players: string[];
+  activeApp: string;
   spotify: Playback;
   message: string;
   maximized: boolean;
   warning: string;
 };
 export type Bridge = {
+  rhythm: (fn: (levels: number[], personal: boolean) => void) => () => void;
   send: (action: Action) => Promise<Studio>;
   watch: (fn: (s: Studio) => void) => () => void;
 };

@@ -20,7 +20,8 @@ export function Preview({
   const ref = useRef<HTMLDivElement>(null);
   const [fit, resize] = useState(1),
     [grid, setGrid] = useState(false);
-  const { width, scale } = item.config;
+  const { width } = item.config;
+  const scale = item.config.fitSource ? 1 : item.config.scale;
   useLayoutEffect(() => {
     const el = ref.current!;
     function measure() {
@@ -43,7 +44,13 @@ export function Preview({
       {!mini && (
         <div className="badge">
           <i className="dot" />
-          {editor ? "Preview" : "Live preview"}
+          {t(
+            ["windows-private", "spotify"].includes(track.providerId)
+              ? "Private preview"
+              : editor
+                ? "Preview"
+                : "Live preview",
+          )}
         </div>
       )}
       {(expand || editor) && (
@@ -51,7 +58,7 @@ export function Preview({
           {editor && (
             <button
               className="icon"
-              title={grid ? "Show landscape" : "Show transparency grid"}
+              title={t(grid ? "Show landscape" : "Show transparency grid")}
               onClick={() => setGrid(!grid)}
             >
               {grid ? <ImageIcon /> : <Grid2X2 />}
@@ -69,12 +76,14 @@ export function Preview({
         </div>
       )}
       <div className="stage-fit" style={{ transform: "scale(" + fit + ")" }}>
-        <View track={track} config={item.config} />
+        <View track={track} config={{ ...item.config, scale }} />
       </div>
       {editor && (
         <small className="dims">
-          {Math.ceil(width * scale)} × {Math.ceil(96 * scale)} {t("px")}{" "}
-          {fit < 1 ? " · fit " + Math.round(fit * 100) + "%" : ""}
+          {item.config.fitSource
+            ? "OBS · 800 × " + Math.ceil((800 * 96) / width)
+            : Math.ceil(width * scale) + " × " + Math.ceil(96 * scale)}{" "}
+          {t("px")} {fit < 1 ? " · " + Math.round(fit * 100) + "%" : ""}
         </small>
       )}
     </div>

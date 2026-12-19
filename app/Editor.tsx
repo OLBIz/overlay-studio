@@ -15,6 +15,7 @@ import { type Item, type Config, urlFor, type Playback } from "../shared/model";
 import { widgets } from "../widgets/registry";
 import { MockMusicProvider, type DemoAction } from "../providers/mock";
 import { copy, go, send, useStudio } from "./state";
+import logo from "./spotify.svg";
 import { Preview } from "./Preview";
 export function Editor({ item }: { item: Item }) {
   const studio = useStudio((s) => s.studio)!;
@@ -25,7 +26,6 @@ export function Editor({ item }: { item: Item }) {
   const pending = useRef<Config | undefined>(undefined),
     timer = useRef<number>(0);
   useEffect(() => {
-    demo.start(() => setTest(demo.current));
     return () => {
       demo.stop();
       clearTimeout(timer.current);
@@ -48,9 +48,17 @@ export function Editor({ item }: { item: Item }) {
     }, 65);
   }
   function run(action: DemoAction) {
-    if (!test) demo.current = studio.demo;
+    if (!test) {
+      demo.current = local ? studio.demo : studio.live;
+      demo.start(() => setTest(demo.current));
+    }
     demo.run(action);
   }
+  const [personal, setPersonal] = useState(!studio.player);
+  const spotify =
+    studio.spotify.connection === "connected" && !!studio.spotify.trackId;
+  const local = personal && spotify && !test;
+  const systemPrivate = studio.live.providerId === "windows-private" && !test;
   const Panel = widgets[item.kind].editor;
   const url = urlFor(studio.port, item.id, item.kind);
   return (
@@ -77,9 +85,43 @@ export function Editor({ item }: { item: Item }) {
         <div className="workspace">
           <Preview
             item={{ ...item, config }}
-            track={test ?? studio.demo}
+            track={local ? studio.spotify : (test ?? studio.live)}
             editor
           />
+          {systemPrivate && !local && (
+            <p className="policy">
+              {t(
+                "Spotify is available in private previews only. Its tracks and artwork are never sent to OBS.",
+              )}
+            </p>
+          )}
+          {spotify && (
+            <div className="listen">
+              <button
+                onClick={() => send({ type: "spotify", op: "open" })}
+                title={t("Open in Spotify")}
+              >
+                <img src={logo} alt="Spotify" />
+                {t("Private preview")}
+              </button>
+              <button
+                className="link"
+                onClick={() => {
+                  demo.run("none");
+                  setTest(undefined);
+                  setPersonal(!local);
+                }}
+              >
+                {t(
+                  local
+                    ? systemPrivate
+                      ? "Windows player"
+                      : "Show OBS output"
+                    : "Preview Spotify",
+                )}
+              </button>
+            </div>
+          )}
           <div className="simulator">
             <div className="flex items-center justify-between">
               <h3>{t("Test playback")}</h3>
@@ -102,7 +144,7 @@ export function Editor({ item }: { item: Item }) {
                 <SkipForward />
                 {t("Next track")}
               </button>
-              {(test ?? studio.demo).isPlaying ? (
+              {(test ?? (local ? studio.demo : studio.live)).isPlaying ? (
                 <button className="btn" onClick={() => run("pause")}>
                   <Pause />
                   {t("Pause")}
@@ -125,7 +167,7 @@ export function Editor({ item }: { item: Item }) {
           </div>
           <div className="source">
             <h3>
-              {t("Browser Source")} {!item.enabled && " · Disabled"}
+              {t("Browser Source")} {!item.enabled && " · " + t("Disabled")}
             </h3>
             <button title={url} onClick={() => copy(item.id)}>
               <code>{url}</code>

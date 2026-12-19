@@ -13,5 +13,5 @@
     "noEmit": true
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["release", "dist", "node_modules"]
+  "exclude": ["dist", "release", "dist", "node_modules"]
 }

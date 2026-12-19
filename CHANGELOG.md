@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.4.0
+
+- Show Update with the installed and incoming versions in the Windows installer. Keep the existing installation folder, user settings and OBS URLs.
+- Keep the regular first-install wizard, show Reinstall for an identical version and warn before installing an older build.
+- Add installer decision tests and verify profile preservation on a clean Windows runner.
+
+## 1.3.1
+
+- Fix nearly motionless rhythm bars on tracks with compressed peaks, quiet passages after loud sections and high sensitivity settings.
+- Recover from a stalled Windows meter and verify rendered bar height in both desktop previews and browser sources.
+
+## 1.3.0
+
+- Drive the seven Now Playing bars from Windows audio session peaks and transient detection.
+- Add per-widget sensitivity, display the active meter source and automatically follow audio device changes.
+- Send only the seven bar intensities to OBS. Demo tracks retain their simulated animation.
+- Refresh existing Browser Sources once after updating.
+
+## 1.2.0
+
+- Link Windows players for Yandex Music, Apple Music and YouTube Music, with saved selections and direct links to the services.
+- Follow the active Windows media session automatically, prefer a playing app, update late artwork and clear stale covers on app changes.
+- Preview Windows Spotify metadata privately without changing the existing OAuth connection.
+- Keep a single installer in release and stage packaging files under dist/package.
+
+## 1.1.0
+
+- Styled color picker with HEX input and swatches, keyboard-accessible menus and font previews.
+- Original artwork from a selected Windows media player, plus a private Spotify preview in the editor.
+- Automatic scaling to the OBS Browser Source, with manual scaling available in the editor.
+- Persistent Russian and English interface, light and dark themes.
+
+Refresh existing OBS Browser Sources once after updating. Existing URLs are preserved.
+
 ## 1.0.0
 
 Initial Windows release of Overlay Studio.

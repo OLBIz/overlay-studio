@@ -3,6 +3,7 @@ const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
 export const configSchema = z
   .object({
     preset: z.enum(["Glass", "Solid", "Adaptive"]),
+    fitSource: z.boolean().default(true),
     width: z.int().min(280).max(620),
     scale: z.number().min(0.5).max(2),
     background: hex,
@@ -16,6 +17,7 @@ export const configSchema = z
     time: z.boolean(),
     progress: z.boolean(),
     equalizer: z.boolean(),
+    sensitivity: z.number().min(0.5).max(2).default(1),
     speed: z.number().min(0.5).max(2),
     pause: z.enum(["Collapse", "Keep visible", "Hide"]),
     hideAfter: z.int().min(0).max(120),
@@ -26,6 +28,7 @@ export type Config = z.infer<typeof configSchema>;
 export const defaults: Config = {
   preset: "Glass",
   width: 370,
+  fitSource: true,
   scale: 1,
   background: "#100f19",
   accent: "#c4b5fd",
@@ -38,6 +41,7 @@ export const defaults: Config = {
   time: true,
   progress: true,
   equalizer: true,
+  sensitivity: 1,
   speed: 1,
   pause: "Collapse",
   hideAfter: 30,

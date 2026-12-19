@@ -12,6 +12,21 @@ import {
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  WindowsMusicProvider,
+  players,
+  allowedPlayer,
+  forBroadcast,
+} from "../providers/windows";
+import {
+  automatic,
+  boundService,
+  canBind,
+  resolvePlayer,
+  serviceSource,
+  services,
+} from "../shared/services";
+import { RhythmMeter } from "../providers/rhythm";
 import { Store } from "./store";
 import { MockMusicProvider } from "../providers/mock";
 import { SpotifyProvider } from "../providers/spotify";
@@ -54,6 +69,11 @@ async function start() {
     online = false,
     error = "";
   const demo = new MockMusicProvider();
+  const windows = new WindowsMusicProvider(() =>
+    resolvePlayer(data.player, data.bindings),
+  );
+  const live = () => (data.player ? windows.current : demo.current);
+  let available: string[] = [];
   const spotify = new SpotifyProvider(
     () => data.clientId,
     {
@@ -71,11 +91,58 @@ async function start() {
     },
     (url) => shell.openExternal(url),
   );
+  const meter = new RhythmMeter(
+    app.isPackaged
+      ? join(process.resourcesPath, "OverlayMeter.exe")
+      : join(__dirname, "../native/OverlayMeter.exe"),
+    (levels) => {
+      if (!data.player) {
+        // A linked Spotify account can play on another device. Only use a local player meter.
+        if (
+          spotify.current.isPlaying &&
+          meter.mode === "player" &&
+          win &&
+          !win.isDestroyed() &&
+          win.isVisible()
+        )
+          win.webContents.send("rhythm", levels, true);
+        return;
+      }
+      if (!windows.current.isPlaying) return;
+      if (win && !win.isDestroyed() && win.isVisible())
+        win.webContents.send(
+          "rhythm",
+          levels,
+          windows.current.providerId === "windows-private",
+        );
+      if (windows.current.providerId === "windows")
+        server.publishLevels(levels);
+    },
+    notify,
+  );
+  function syncMeter() {
+    const source = data.player
+      ? windows.current.isPlaying
+        ? windows.activeApp
+        : ""
+      : spotify.current.isPlaying
+        ? "Spotify.exe"
+        : "";
+    meter.follow(
+      data.items.some((item) => item.enabled && item.config.equalizer)
+        ? source
+        : "",
+    );
+  }
   function state(): Studio {
     return {
       ...data,
       status: { online, error, clients: server.count },
       demo: demo.current,
+      live: live(),
+      players: available,
+      activeApp: windows.activeApp,
+      meter: meter.mode,
       spotify: spotify.current,
       message: spotify.message,
       maximized: !!win?.isMaximized(),
@@ -88,7 +155,7 @@ async function start() {
   function createServer() {
     return new OverlayServer(
       () => data,
-      () => demo.current,
+      () => forBroadcast(live()),
       ui,
       notify,
       (q) => spotify.callback(q),
@@ -110,7 +177,16 @@ async function start() {
     server.publish();
     notify();
   });
-  spotify.start(notify);
+  const changed = () => {
+    syncMeter();
+    server.publish();
+    notify();
+  };
+  if (data.player) windows.start(changed);
+  spotify.start(() => {
+    syncMeter();
+    notify();
+  });
   session.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
   session.defaultSession.setPermissionCheckHandler(() => false);
   Menu.setApplicationMenu(null);
@@ -148,6 +224,8 @@ async function start() {
   app.on("before-quit", () => {
     quitting = true;
     demo.stop();
+    meter.stop();
+    windows.stop();
     spotify.stop();
     tray?.destroy();
     void server.close();
@@ -157,16 +235,27 @@ async function start() {
       tray = new Tray(icon);
       tray.setToolTip("Overlay Studio");
       tray.on("click", show);
-      tray.setContextMenu(
-        Menu.buildFromTemplate([
-          { label: "Open Overlay Studio", click: show },
-          { type: "separator" },
-          { label: "Quit", click: () => app.quit() },
-        ]),
-      );
     } else if (!data.tray) {
       tray?.destroy();
       tray = undefined;
+    }
+    if (tray) {
+      tray.setContextMenu(
+        Menu.buildFromTemplate([
+          {
+            label:
+              data.language === "ru"
+                ? "Открыть Overlay Studio"
+                : "Open Overlay Studio",
+            click: show,
+          },
+          { type: "separator" },
+          {
+            label: data.language === "ru" ? "Выйти" : "Quit",
+            click: () => app.quit(),
+          },
+        ]),
+      );
     }
   }
   syncTray();
@@ -214,6 +303,58 @@ async function start() {
         error = "";
         await old.close();
       }
+    } else if (cmd.type === "language") {
+      save({ ...data, language: cmd.language });
+      syncTray();
+    } else if (cmd.type === "theme") {
+      save({ ...data, theme: cmd.theme });
+    } else if (cmd.type === "scan") {
+      try {
+        available = await players();
+      } catch {
+        available = [];
+        throw Error("Windows could not read media sessions.");
+      }
+    } else if (cmd.type === "openService") {
+      await shell.openExternal(services[cmd.service].url);
+    } else if (cmd.type === "bind") {
+      const bindings = { ...data.bindings };
+      const source = serviceSource(cmd.service);
+      if (cmd.source) {
+        if (
+          !available.includes(cmd.source) ||
+          !allowedPlayer(cmd.source) ||
+          !canBind(cmd.service, cmd.source)
+        )
+          throw Error("Refresh the player list.");
+        bindings[cmd.service] = cmd.source;
+      } else delete bindings[cmd.service];
+      const player = cmd.source
+        ? source
+        : data.player === source
+          ? ""
+          : data.player;
+      save({ ...data, bindings, player });
+      if (cmd.source || !player) {
+        if (player) windows.start(changed);
+        else windows.stop();
+        server.publish();
+      }
+    } else if (cmd.type === "player") {
+      if (
+        cmd.source &&
+        cmd.source !== automatic &&
+        !(
+          boundService(cmd.source) && resolvePlayer(cmd.source, data.bindings)
+        ) &&
+        !available.includes(cmd.source) &&
+        cmd.source !== data.player
+      )
+        throw Error("Refresh the player list.");
+      save({ ...data, player: cmd.source });
+      if (cmd.source) windows.start(changed);
+      else windows.stop();
+      server.publish();
     } else if (cmd.type === "connect") {
       if (!online) throw Error("Start the local server first.");
       save({ ...data, clientId: cmd.clientId });
@@ -255,7 +396,9 @@ async function start() {
           case "duplicate":
             items.unshift({
               ...item,
-              name: item.name.slice(0, 47) + " copy",
+              name:
+                item.name.slice(0, 47) +
+                (data.language === "ru" ? " копия" : " copy"),
               id: crypto.randomUUID(),
             });
             break;
@@ -265,6 +408,7 @@ async function start() {
       save({ ...data, items });
       server.publish();
     }
+    syncMeter();
     return state();
   }
   let queue = Promise.resolve();

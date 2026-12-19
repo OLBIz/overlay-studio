@@ -1,3 +1,5 @@
+import { normalizeSession, allowedPlayer } from "../providers/windows";
+import { empty } from "../shared/model";
 import { expect, it, vi, afterEach } from "vitest";
 import {
   configSchema,
@@ -87,6 +89,7 @@ it("normalizes Spotify track, no content and unsupported items", () => {
     },
   });
   expect(t).toMatchObject({
+    artworkUrl: "https://i.scdn.co/image/a",
     title: "T",
     positionMs: 2000,
     artist: "B, C",
@@ -137,6 +140,52 @@ it("serves only known overlays and streams full updates, handles collision", asy
     await close;
   } finally {
     await s.close();
+  }
+});
+it("streams the exact player image to OBS and removes it when a new track lacks artwork", async () => {
+  const data = initial();
+  const cover = readFileSync(
+    join(process.cwd(), "public", "tides.webp"),
+  ).toString("base64");
+  let track = normalizeSession(
+    { title: "First", cover, playing: true },
+    empty("windows"),
+  );
+  const server = new OverlayServer(
+    () => data,
+    () => track,
+    process.cwd(),
+    () => {},
+  );
+  const port = await server.listen(0);
+  const host = "127.0.0.1:" + port;
+  const socket = new WebSocket("ws://" + host + "/ws/" + data.items[0].id, {
+    origin: "http://" + host,
+  });
+  const read = async () =>
+    snapshotSchema.parse(JSON.parse(String((await once(socket, "message"))[0])))
+      .track;
+  try {
+    expect(await read()).toMatchObject({
+      providerId: "windows",
+      artworkUrl: "data:image/webp;base64," + cover,
+    });
+    const rhythm = once(socket, "message");
+    const levels = [1, 2, 3, 4, 5, 6, 7];
+    server.publishLevels(levels);
+    expect(JSON.parse(String((await rhythm)[0]))).toEqual({
+      type: "rhythm",
+      levels,
+    });
+    data.items[0].config.equalizer = false;
+    server.publishLevels(levels);
+    track = normalizeSession({ title: "Second", playing: true }, track);
+    const update = read();
+    server.publish();
+    expect(await update).toMatchObject({ title: "Second", artworkUrl: "" });
+  } finally {
+    socket.terminate();
+    await server.close();
   }
 });
 it("rejects future data versions, malformed snapshots and unsupported widgets", () => {
@@ -190,4 +239,41 @@ it("enforces loopback Origin, callback state and the Spotify output boundary", a
   } finally {
     await s.close();
   }
+});
+it("keeps the player thumbnail across position updates and clears it on a new song", () => {
+  const x = {
+    title: "Song",
+    artist: "Artist",
+    cover: "iVBORw0KGgo=",
+    playing: true,
+    duration: 90000,
+    position: 4500,
+  };
+  const track = normalizeSession(x, empty("windows"));
+  expect(track.artworkUrl).toBe("data:image/png;base64," + x.cover);
+  expect(normalizeSession({ ...x, cover: undefined }, track).artworkUrl).toBe(
+    track.artworkUrl,
+  );
+  expect(
+    normalizeSession({ ...x, title: "Second", cover: undefined }, track)
+      .artworkUrl,
+  ).toBe("");
+  expect(normalizeSession({}, track).trackId).toBe("");
+  expect(allowedPlayer("SpotifyAB.SpotifyMusic")).toBe(false);
+  expect(allowedPlayer("AudioPlayer")).toBe(true);
+});
+it("upgrades old settings while keeping the same overlay URL and appearance", () => {
+  const old = initial();
+  const raw = JSON.parse(JSON.stringify(old));
+  delete raw.player;
+  delete raw.language;
+  delete raw.theme;
+  delete raw.items[0].config.fitSource;
+  const migrated = dataSchema.parse(raw);
+  expect(migrated.items[0].id).toBe(old.items[0].id);
+  expect(migrated).toMatchObject({ language: "en", theme: "dark", player: "" });
+  expect(migrated.items[0].config.fitSource).toBe(true);
+  expect(
+    action.safeParse({ type: "language", language: "invalid" }).success,
+  ).toBe(false);
 });

@@ -1,0 +1,245 @@
+.preferences {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 4px;
+}
+.preferences button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--muted);
+  height: 30px;
+  min-width: 32px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+.preferences button:hover {
+  background: #a491f31c;
+  color: var(--accent);
+}
+.preferences svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.titlebar .window {
+  margin-left: 0;
+}
+.preferences:after {
+  content: "";
+  height: 16px;
+  margin-left: 10px;
+  border-right: 1px solid var(--line);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --base: #f7f7fa;
+  --sidebar: #efeff5;
+  --panel: #fff;
+  --line: #dedee8;
+  --muted: #636475;
+  --ink: #21212d;
+  --accent: #6744c5;
+  --green: #10784d;
+  --control-bg: #f9f9fc;
+  --control-line: #d8d8e4;
+  --track: #dcdce8;
+}
+[data-theme="light"] * {
+  scrollbar-color: #c9c9d6 transparent;
+}
+[data-theme="light"]
+  :is(
+    nav button,
+    .help,
+    .titlebar b,
+    .window button,
+    .icon,
+    .prop,
+    .tabs button,
+    .segments button,
+    .coming,
+    .soon,
+    .count,
+    .status.disconnected,
+    .status.loading,
+    .server code,
+    .source button,
+    .settings svg
+  ) {
+  color: #535468;
+}
+[data-theme="light"] .titlebar {
+  border-color: var(--line);
+}
+[data-theme="light"] .titlebar i {
+  background: var(--line);
+}
+[data-theme="light"]
+  :is(.server, .field, .source button, .segments, .soon, .count, .coming) {
+  border-color: var(--line);
+  background: #f0f0f6;
+}
+[data-theme="light"] :is(.field, .server, .field input, ol) {
+  color: var(--ink);
+}
+[data-theme="light"] :is(.server, dialog, .btn, .studio-popup) {
+  background: white;
+  border-color: #dadae6;
+  color: var(--ink);
+}
+[data-theme="light"] .btn {
+  box-shadow: 0 1px 2px #2020380a;
+}
+[data-theme="light"]
+  :is(
+    nav button[aria-current],
+    .segments button[aria-pressed="true"],
+    .tabs button[aria-pressed="true"],
+    .link
+  ) {
+  color: var(--accent);
+}
+[data-theme="light"] .highlight,
+[data-theme="light"] .segments button[aria-pressed="true"] {
+  background: #e2dcfa;
+}
+[data-theme="light"]
+  :is(
+    .quick > button,
+    .btn,
+    .server,
+    .icon,
+    .window button,
+    .tabs button,
+    .segments button,
+    nav button,
+    .help
+  ):hover {
+  background: #e8e7f2;
+  border-color: #d4d3e2;
+  color: var(--ink);
+}
+[data-theme="light"] .primary {
+  color: white;
+  background: #6744c5;
+  border-color: #6241bb;
+}
+[data-theme="light"] .btn.primary:hover {
+  background: #5535ac;
+  color: white;
+}
+[data-theme="light"] .remove,
+[data-theme="light"] .window button:last-child:hover {
+  background: #b8374b;
+  color: white;
+}
+[data-theme="light"] .cyan {
+  color: #0e8069;
+  background: #dff5ee;
+}
+[data-theme="light"] .peach {
+  color: #a8571b;
+  background: #ffecdf;
+}
+[data-theme="light"] .stage-actions button {
+  color: white;
+}
+[data-theme="light"] .future {
+  background:
+    radial-gradient(#d5d5e0 1px, transparent 1px) 0 0/14px 14px,
+    #f6f6fb;
+}
+[data-theme="light"] .switch {
+  background: #aaaab9;
+}
+[data-theme="light"] .switch[aria-checked="true"] {
+  background: var(--accent);
+}
+[data-theme="light"] .switch[aria-checked="true"] span {
+  background: white;
+  color: var(--accent);
+}
+[data-theme="light"] input[type="range"]::-webkit-slider-thumb {
+  background: var(--accent);
+}
+[data-theme="light"] .policy {
+  color: #51416e;
+  background: #f2effc;
+}
+[data-theme="light"] .error,
+[data-theme="light"] .warn {
+  color: #aa2941;
+}
+[data-theme="light"] .spotify,
+[data-theme="light"] .listen img {
+  filter: brightness(0);
+}
+[data-theme="light"] .toast {
+  background: #252433;
+  color: white;
+}
+[data-theme="light"] .toast svg {
+  color: #cab8ff;
+}
+[data-theme="light"] .notice {
+  background: #ffedef;
+  color: #9e2941;
+}
+[data-theme="light"] .stage .grid-bg {
+  background-color: #e4e4ef;
+}
+:lang(ru) .prop {
+  font-size: 12px;
+}
+:lang(ru) .prop > span {
+  white-space: normal;
+  line-height: 1.28;
+}
+:lang(ru) .segments button {
+  padding-inline: 6px;
+}
+:lang(ru) .quick > button {
+  gap: 10px;
+}
+:lang(ru) .server {
+  font-size: 12px;
+}
+:lang(ru) .quick h3 {
+  font-size: 13px;
+}
+:lang(ru) .edit-head h2 {
+  flex-shrink: 1;
+  min-width: 0;
+}
+:lang(ru) .saved {
+  flex: none;
+}
+@media (max-width: 1110px) {
+  :lang(ru) .quick > button > svg {
+    display: none;
+  }
+  :lang(ru) .prop input[type="range"] {
+    width: 76px;
+  }
+  :lang(ru) .feature-foot {
+    gap: 7px;
+    padding-inline: 12px;
+  }
+  :lang(ru) .feature-foot .btn {
+    font-size: 12px;
+    padding: 0 9px;
+  }
+  :lang(ru) .edit-head {
+    gap: 8px;
+    padding-inline: 14px;
+  }
+  :lang(ru) .help {
+    font-size: 12px;
+    gap: 8px;
+  }
+}

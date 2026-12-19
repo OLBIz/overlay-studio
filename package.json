@@ -1,7 +1,7 @@
 {
   "name": "overlay-studio",
   "productName": "Overlay Studio",
-  "version": "1.0.0",
+  "version": "1.4.0",
   "description": "A local workspace for animated OBS overlays",
   "author": "Overlay Studio",
   "private": true,
@@ -16,17 +16,25 @@
     "smoke": "node tests/smoke.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "dist": "npm run build && electron-builder --win nsis --x64"
+    "dist": "npm run build && electron-builder --win nsis --x64 --publish never && node scripts/finish.mjs",
+    "smoke:dist": "node tests/smoke.mjs \"./dist/package/win-unpacked/Overlay Studio.exe\""
   },
   "build": {
     "appId": "studio.overlay.desktop",
     "productName": "Overlay Studio",
     "directories": {
-      "output": "release"
+      "output": "dist/package"
     },
     "files": [
-      "dist/**/*",
+      "dist/ui/**/*",
+      "dist/desktop/**/*",
       "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "dist/native/OverlayMeter.exe",
+        "to": "OverlayMeter.exe"
+      }
     ],
     "win": {
       "icon": "public/icon.ico",
@@ -35,13 +43,15 @@
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "artifactName": "Overlay-Studio-Setup-${version}.${ext}"
+      "allowToChangeInstallationDirectory": false,
+      "include": "build/installer.nsh",
+      "artifactName": "Overlay-Studio-Setup.${ext}"
     },
     "electronDist": "node_modules/electron/dist"
   },
   "dependencies": {
     "express": "^5.2.1",
+    "react-colorful": "^5.6.1",
     "ws": "^8.18.3",
     "zod": "^4.3.6"
   },

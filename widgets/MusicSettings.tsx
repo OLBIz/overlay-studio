@@ -1,3 +1,5 @@
+import { useStudio } from "../app/state";
+import { Choice, ColorField } from "../app/Controls";
 import { t } from "../shared/i18n";
 import { RotateCcw } from "lucide-react";
 import { defaults, type Config } from "./schema";
@@ -13,9 +15,29 @@ function Row({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 export function MusicSettings({ value: c, change }: Props) {
+  const studio = useStudio((s) => s.studio)!;
+  const meterInfo =
+    !studio.player && !studio.spotify.isPlaying
+      ? "Demo tracks use a simulated rhythm."
+      : !studio.player && studio.meter !== "player"
+        ? "Waiting for local Spotify playback."
+        : studio.meter === "system"
+          ? "Using system volume. Other apps may affect the bars."
+          : studio.meter === "player"
+            ? "Following the player’s volume."
+            : studio.meter === "unavailable"
+              ? "Audio meter unavailable. Retrying…"
+              : "Waiting for playback on Windows.";
   const update = (p: Partial<Config>) => change({ ...c, ...p });
   function slider(
-    k: "width" | "scale" | "radius" | "opacity" | "speed" | "hideAfter",
+    k:
+      | "width"
+      | "scale"
+      | "radius"
+      | "opacity"
+      | "speed"
+      | "hideAfter"
+      | "sensitivity",
     title: string,
     min: number,
     max: number,
@@ -32,17 +54,22 @@ export function MusicSettings({ value: c, change }: Props) {
           max={max}
           step={step}
           value={c[k]}
-          onChange={(e) => update({ [k]: Number(e.target.value) })}
+          onChange={(e) =>
+            update({
+              [k]: Number(e.target.value),
+              ...(k === "scale" ? { fitSource: false } : {}),
+            })
+          }
           style={{
             background:
-              "linear-gradient(to right,#c4b5fd " +
+              "linear-gradient(to right,var(--accent) " +
               ((c[k] - min) / (max - min)) * 100 +
-              "%, #39393f 0%)",
+              "%, var(--track,#39393f) 0%)",
           }}
         />
         <output>
           {k === "hideAfter" && !c[k]
-            ? "Off"
+            ? t("Off")
             : Number((c[k] * (percent ? 100 : 1)).toFixed(2)) + unit}
         </output>
       </Row>
@@ -55,22 +82,25 @@ export function MusicSettings({ value: c, change }: Props) {
   ) {
     return (
       <Row title={title}>
-        <select
-          aria-label={t(title)}
+        <Choice
+          label={t(title)}
+          options={options}
           value={c[k]}
-          onChange={(e) => update({ [k]: e.target.value })}
-        >
-          {options.map((v) => (
-            <option key={v} value={v}>
-              {t(v)}
-            </option>
-          ))}
-        </select>
+          font={k === "font"}
+          onChange={(value) => update({ [k]: value })}
+        />
       </Row>
     );
   }
   function toggle(
-    k: "automatic" | "artist" | "label" | "progress" | "time" | "equalizer",
+    k:
+      | "fitSource"
+      | "automatic"
+      | "artist"
+      | "label"
+      | "progress"
+      | "time"
+      | "equalizer",
     title: string,
   ) {
     return (
@@ -86,15 +116,12 @@ export function MusicSettings({ value: c, change }: Props) {
   function color(k: "background" | "accent", title: string) {
     return (
       <Row title={title}>
-        <label className="swatch">
-          <input
-            type="color"
-            aria-label={t(title)}
-            value={c[k]}
-            onChange={(e) => update({ [k]: e.target.value })}
-          />
-          {c[k].toUpperCase()}
-        </label>
+        <ColorField
+          label={t(title)}
+          value={c[k]}
+          initial={defaults[k]}
+          onChange={(value) => update({ [k]: value })}
+        />
       </Row>
     );
   }
@@ -123,7 +150,14 @@ export function MusicSettings({ value: c, change }: Props) {
       <section>
         <h3>{t("Layout")}</h3>
         {slider("width", "Width", 280, 620, 1)}
-        {slider("scale", "Scale", 0.5, 2, 0.05, "%")}
+        {toggle("fitSource", "Fit OBS source")}
+        {!c.fitSource && slider("scale", "Scale", 0.5, 2, 0.05, "%")}
+        {c.fitSource && (
+          <p className="fit-info">
+            {t("Resizes to fit your Browser Source. Try")} 800 ×{" "}
+            {Math.ceil((800 * 96) / c.width)} px.
+          </p>
+        )}
         {slider("radius", "Corner radius", 0, 48, 1)}
         {select("font", "Font", ["Inter", "Segoe UI", "Georgia", "Consolas"])}
         {select("artwork", "Cover art", ["Left", "Right", "Hidden"])}
@@ -145,7 +179,13 @@ export function MusicSettings({ value: c, change }: Props) {
         {toggle("artist", "Artist")}
         {toggle("time", "Time")}
         {toggle("progress", "Progress bar")}
-        {toggle("equalizer", "Decorative equalizer")}
+        {toggle("equalizer", "Rhythm bars")}
+        {c.equalizer && (
+          <>
+            {slider("sensitivity", "Sensitivity", 0.5, 2, 0.05, "%")}
+            <p className="fit-info">{t(meterInfo)}</p>
+          </>
+        )}
       </section>
       <section>
         <h3>{t("Motion & behavior")}</h3>

@@ -1,8 +1,17 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
-import { snapshotSchema, type Snapshot } from "../shared/model";
+import { receiveLevels } from "./RhythmBars";
+import { levelsSchema, snapshotSchema, type Snapshot } from "../shared/model";
 import { renderers } from "./renderers";
 function BrowserSource() {
+  const [viewport, resize] = useState(() => [innerWidth, innerHeight]);
+  useEffect(() => {
+    function measure() {
+      resize([innerWidth, innerHeight]);
+    }
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
   const [frame, setFrame] = useState<Snapshot>();
   useEffect(() => {
     let socket: WebSocket,
@@ -15,7 +24,13 @@ function BrowserSource() {
       );
       socket.onmessage = (e) => {
         try {
-          const next = snapshotSchema.parse(JSON.parse(e.data));
+          const msg = JSON.parse(e.data);
+          if (msg.type === "rhythm") {
+            const levels = levelsSchema.safeParse(msg.levels);
+            if (levels.success) receiveLevels(levels.data);
+            return;
+          }
+          const next = snapshotSchema.parse(msg);
           delay = 500;
           setFrame(next);
         } catch {
@@ -39,6 +54,9 @@ function BrowserSource() {
   }, []);
   if (!frame) return null;
   const View = renderers[frame.kind];
-  return <View {...frame} />;
+  const { config } = frame;
+  const factor = Math.min(viewport[0] / config.width, viewport[1] / 96);
+  const scale = config.fitSource ? factor : config.scale;
+  return <View {...frame} config={{ ...config, scale }} />;
 }
 createRoot(document.getElementById("root")!).render(<BrowserSource />);

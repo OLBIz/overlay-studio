@@ -3,6 +3,9 @@ import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import {
+  Sun,
+  Moon,
+  Languages,
   PanelsTopLeft,
   LayoutGrid,
   Layers3,
@@ -20,6 +23,7 @@ import {
 } from "lucide-react";
 import { Overview, Library, Overlays, Connections, Settings } from "./Pages";
 import { widgets } from "../widgets/registry";
+import { receiveLevels } from "../widgets/RhythmBars";
 import { Editor } from "./Editor";
 import { Preview } from "./Preview";
 import {
@@ -29,10 +33,12 @@ import {
   go,
   set,
   useStudio,
+  updateStudio,
   send,
 } from "./state";
 import type { Studio } from "../shared/model";
 import "./style.css";
+import "./themes.css";
 document.documentElement.lang = language;
 const routes = {
   Overview: { icon: PanelsTopLeft, view: Overview },
@@ -85,13 +91,13 @@ function Sidebar({ page, studio: s }: { page: Page; studio: Studio }) {
         </button>
         <button
           className="server"
-          title={s.status.online ? "Server online" : "Server offline"}
+          title={t(s.status.online ? "Server online" : "Server offline")}
           onClick={() => go("Settings")}
         >
           <div>
             <i className={"dot " + (s.status.online ? "" : "red")} />
             <span>
-              {t("Server")} {s.status.online ? "online" : "offline"}
+              {t(s.status.online ? "Server online" : "Server offline")}
             </span>
             <Activity />
           </div>
@@ -127,6 +133,41 @@ function TitleBar({
       )}
       <ChevronRight />
       <b>{t(page)}</b>
+      <div className="preferences">
+        <button
+          title={s.language === "en" ? "Русский" : "English"}
+          aria-label={s.language === "en" ? "Русский" : "English"}
+          onClick={() =>
+            send({
+              type: "language",
+              language: s.language === "en" ? "ru" : "en",
+            })
+          }
+        >
+          <Languages />
+          {s.language.toUpperCase()}
+        </button>
+        <button
+          title={t(
+            s.theme === "dark"
+              ? "Switch to light theme"
+              : "Switch to dark theme",
+          )}
+          aria-label={t(
+            s.theme === "dark"
+              ? "Switch to light theme"
+              : "Switch to dark theme",
+          )}
+          onClick={() =>
+            send({
+              type: "theme",
+              theme: s.theme === "dark" ? "light" : "dark",
+            })
+          }
+        >
+          {s.theme === "dark" ? <Sun /> : <Moon />}
+        </button>
+      </div>
       <div className="window">
         <button
           aria-label={t("Minimize")}
@@ -135,7 +176,7 @@ function TitleBar({
           <Minus />
         </button>
         <button
-          aria-label={s.maximized ? "Restore" : "Maximize"}
+          aria-label={t(s.maximized ? "Restore" : "Maximize")}
           onClick={() => send({ type: "window", op: "maximize" })}
         >
           {s.maximized ? <Copy /> : <Square />}
@@ -198,7 +239,7 @@ function Popup({ d, studio }: { d: Dialog; studio: Studio }) {
           <X />
         </button>
         {d.type === "preview" ? (
-          <Preview item={d.item} track={studio.demo} />
+          <Preview item={d.item} track={studio.live} />
         ) : d.type === "guide" ? (
           <>
             <h2>{t("Set up OBS Studio")}</h2>
@@ -245,7 +286,8 @@ function Popup({ d, studio }: { d: Dialog; studio: Studio }) {
             </h2>
             {d.type === "delete" ? (
               <p>
-                “{d.item.name}
+                {language === "ru" ? "«" : "“"}
+                {d.item.name}
                 {t("” and its OBS URL will stop working permanently.")}
               </p>
             ) : (
@@ -297,9 +339,13 @@ function Popup({ d, studio }: { d: Dialog; studio: Studio }) {
 function App() {
   const { studio: s, page, id, dialog, toast, collapsed } = useStudio();
   useEffect(() => {
-    const off = window.studio.watch((studio) => set({ studio }));
+    const off = window.studio.watch(updateStudio);
+    const stop = window.studio.rhythm(receiveLevels);
     void send({ type: "read" });
-    return off;
+    return () => {
+      off();
+      stop();
+    };
   }, []);
   if (!s)
     return <div className="loading">{toast ?? "Opening Overlay Studio…"}</div>;
@@ -312,7 +358,7 @@ function App() {
         <main>
           <TitleBar page={page} studio={s} collapsed={collapsed} />
           {(s.status.error || s.warning) && (
-            <div className="notice">{s.status.error || s.warning}</div>
+            <div className="notice">{t(s.status.error || s.warning)}</div>
           )}
           <motion.div
             className="viewport"
@@ -348,4 +394,3 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
-

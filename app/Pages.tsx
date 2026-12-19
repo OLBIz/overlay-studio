@@ -18,8 +18,6 @@ import {
   Trash2,
   CopyPlus,
   ArrowUpRight,
-  Music2,
-  Radio,
   Settings2,
   Server,
   Power,
@@ -31,6 +29,8 @@ import { type Item, type Studio, makeItem } from "../shared/model";
 import { widgets } from "../widgets/registry";
 import { copy, go, modal, send } from "./state";
 import { Preview, Toggle } from "./Preview";
+import { MusicSources } from "./MusicSources";
+import { sourceName } from "../shared/services";
 import logo from "./spotify.svg";
 export function Header({
   title,
@@ -72,7 +72,7 @@ function Empty() {
     </div>
   );
 }
-function Summary({ item }: { item: Item }) {
+function Summary({ item, player }: { item: Item; player: string }) {
   return (
     <div className="summary">
       <span className="symbol">
@@ -81,7 +81,7 @@ function Summary({ item }: { item: Item }) {
       <div className="truncate">
         <h3 className="truncate">{item.name}</h3>
         <p>
-          {t("Demo music")} <span>·</span> {item.config.preset}
+          {t(sourceName(player))} <span>·</span> {t(item.config.preset)}
         </p>
       </div>
     </div>
@@ -130,9 +130,9 @@ export function Overview({ studio: s }: { studio: Studio }) {
       </div>
       {item ? (
         <div className="panel feature">
-          <Preview item={item} track={s.demo} expand />
+          <Preview item={item} track={s.live} expand />
           <div className="feature-foot">
-            <Summary item={item} />
+            <Summary item={item} player={s.player} />
             <button className="btn" onClick={() => go("Editor", item.id)}>
               <SlidersHorizontal />
               {t("Edit overlay")}
@@ -164,11 +164,7 @@ export function Overview({ studio: s }: { studio: Studio }) {
           </span>
           <div>
             <h3>{t("Connections")}</h3>
-            <p>
-              {s.spotify.connection === "connected"
-                ? "2 sources connected"
-                : "1 source connected"}
-            </p>
+            <p>{t(sourceName(s.player))}</p>
           </div>
           <ChevronRight />
         </button>
@@ -202,9 +198,9 @@ export function Overlays({ studio: s }: { studio: Studio }) {
       ) : (
         s.items.map((item) => (
           <div className="panel list-row" key={item.id}>
-            <Summary item={item} />
+            <Summary item={item} player={s.player} />
             <Toggle
-              label={"Enable " + item.name}
+              label={t("Enable") + " " + item.name}
               value={item.enabled}
               onChange={() => send({ type: "toggle", id: item.id })}
             />
@@ -276,7 +272,9 @@ export function Library({ studio: s }: { studio: Studio }) {
     );
   const matches = (w: { category: string; name: string }) =>
     (category === "All" || category === w.category) &&
-    w.name.toLowerCase().includes(search.trim().toLowerCase());
+    (w.name + " " + t(w.name))
+      .toLowerCase()
+      .includes(search.trim().toLowerCase());
   const available = Object.values(widgets).filter(matches),
     later = future.filter(matches);
   return (
@@ -302,13 +300,13 @@ export function Library({ studio: s }: { studio: Studio }) {
             ...Object.values(widgets).map((w) => w.category),
             ...future.map((w) => w.category),
           ]),
-        ).map((t) => (
+        ).map((tab) => (
           <button
-            key={t}
-            aria-pressed={t === category}
-            onClick={() => filter(t)}
+            key={tab}
+            aria-pressed={tab === category}
+            onClick={() => filter(tab)}
           >
-            {t}
+            {t(tab)}
           </button>
         ))}
       </div>
@@ -323,7 +321,7 @@ export function Library({ studio: s }: { studio: Studio }) {
             <footer>
               <div>
                 <h3>{w.name}</h3>
-                <p>{w.description}</p>
+                <p>{t(w.description)}</p>
               </div>
               <button className="btn primary" onClick={() => add(w.id)}>
                 <Plus />
@@ -339,8 +337,8 @@ export function Library({ studio: s }: { studio: Studio }) {
             </div>
             <footer>
               <div>
-                <h3>{name}</h3>
-                <p>{description}</p>
+                <h3>{t(name)}</h3>
+                <p>{t(description)}</p>
               </div>
               <small className="soon">{t("Coming Soon")}</small>
             </footer>
@@ -368,31 +366,19 @@ export function Connections({ studio: s }: { studio: Studio }) {
         title={t("Connections")}
         description={t("Manage music sources for your workspace.")}
       />
-      <div className="panel list-row">
-        <span className="symbol">
-          <Music2 />
-        </span>
-        <div className="grow">
-          <h3>{t("Demo music")}</h3>
-          <p>{t("Built-in tracks for previews and OBS")}</p>
-        </div>
-        <span className="status">
-          <i className="dot" />
-          {t("Connected")}
-        </span>
-      </div>
+      <MusicSources studio={s} />
       <div className="panel connect">
         <div className="flex items-center justify-between">
           <img className="spotify" alt="Spotify" src={logo} />
           <span className={"status " + sp.connection}>
             <i className="dot" />
-            {sp.connection}
+            {t(sp.connection)}
           </span>
         </div>
         <p className="policy">
           <Info />
           {t(
-            "Personal listening only. Spotify metadata and artwork stay in this panel and are never sent to OBS.",
+            "Spotify is available in private previews only. Its tracks and artwork are never sent to OBS.",
           )}
         </p>
         {connected && sp.trackId && (
@@ -443,7 +429,7 @@ export function Connections({ studio: s }: { studio: Studio }) {
         )}
         {s.message && (
           <p role="status" className={busy ? "" : "warn"}>
-            {s.message}
+            {t(s.message)}
           </p>
         )}
         <div className="flex gap-2 mt-5">
@@ -473,19 +459,10 @@ export function Connections({ studio: s }: { studio: Studio }) {
                 send({ type: "spotify", op: "disconnect" });
               }}
             >
-              {busy ? "Cancel" : "Disconnect"}
+              {t(busy ? "Cancel" : "Disconnect")}
             </button>
           )}
         </div>
-      </div>
-      <h2 className="quick-title">{t("Coming Soon")}</h2>
-      <div className="flex flex-wrap gap-3">
-        {["Windows Media Session", "YouTube Music", "Apple Music"].map((n) => (
-          <div key={n} className="panel coming">
-            <Radio />
-            {n}
-          </div>
-        ))}
       </div>
     </div>
   );
@@ -517,13 +494,17 @@ export function Settings({ studio: s }: { studio: Studio }) {
           <div className="grow">
             <h3>{t("Browser Source server")}</h3>
             <p>
-              127.0.0.1 · {s.status.clients} {t("connected")}{" "}
-              {s.status.clients === 1 ? "source" : "sources"}
+              127.0.0.1 ·{" "}
+              {s.language === "ru"
+                ? "Подключений — " + s.status.clients
+                : s.status.clients +
+                  " connected " +
+                  (s.status.clients === 1 ? "source" : "sources")}
             </p>
           </div>
           <span className={"status " + (s.status.online ? "" : "error")}>
             <i className="dot" />
-            {s.status.online ? "Online" : "Offline"}
+            {t(s.status.online ? "Online" : "Offline")}
           </span>
         </div>
         <div className="list-row">
@@ -546,7 +527,7 @@ export function Settings({ studio: s }: { studio: Studio }) {
             disabled={!valid || (s.status.online && +port === s.port)}
             onClick={() => save({ port: +port })}
           >
-            {s.status.online ? "Apply" : "Start server"}
+            {t(s.status.online ? "Apply" : "Start server")}
           </button>
         </div>
       </div>
@@ -559,7 +540,7 @@ export function Settings({ studio: s }: { studio: Studio }) {
             <p>{t("Open Overlay Studio when you sign in.")}</p>
           </div>
           <Toggle
-            label="Launch at startup"
+            label={t("Launch at startup")}
             value={s.startup}
             onChange={(startup) => save({ startup })}
           />
@@ -571,7 +552,7 @@ export function Settings({ studio: s }: { studio: Studio }) {
             <p>{t("Keep overlays running when you close the window.")}</p>
           </div>
           <Toggle
-            label="Minimize to system tray"
+            label={t("Minimize to system tray")}
             value={s.tray}
             onChange={(tray) => save({ tray })}
           />

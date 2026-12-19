@@ -1,0 +1,171 @@
+.studio-control,
+.studio-popup {
+  font-size: 12px;
+  color: var(--ink);
+  border: 1px solid var(--control-line, #37373f);
+  border-radius: 8px;
+  background: var(--control-bg, #151519);
+}
+.studio-control {
+  width: 136px;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 9px;
+  text-align: left;
+}
+.studio-control span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio-control svg.lucide,
+.studio-popup svg.lucide {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  margin-left: auto;
+}
+.studio-control[aria-expanded="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px #ac92ee20;
+}
+.studio-control[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+.studio-control:hover {
+  border-color: var(--accent);
+}
+.studio-control i,
+.palette i,
+.color-presets button {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #92929e60;
+  border-radius: 5px;
+  flex: none;
+}
+.studio-popup {
+  position: fixed;
+  z-index: 100;
+  box-shadow:
+    0 12px 36px #06061150,
+    0 2px 6px #0001;
+  background: var(--panel);
+  border-radius: 12px;
+}
+.options {
+  padding: 5px;
+  min-width: 172px;
+}
+.options button {
+  display: flex;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 6px;
+  align-items: center;
+  gap: 18px;
+  color: var(--ink);
+}
+.options button[aria-selected="true"],
+.options svg.lucide {
+  color: var(--accent);
+}
+.options button:hover,
+.options button:focus {
+  background: #a790ee24;
+  outline: none;
+}
+.palette {
+  width: 236px;
+  padding: 13px;
+}
+.color-heading,
+.hex-line,
+.color-presets {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.color-heading {
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.color-heading button {
+  padding: 3px;
+}
+.color-heading button:hover svg {
+  color: var(--accent);
+}
+.palette .react-colorful {
+  width: 100%;
+  height: 145px;
+  gap: 13px;
+}
+.palette .react-colorful__saturation {
+  border: 0;
+  border-radius: 7px;
+}
+.palette .react-colorful__hue {
+  height: 10px;
+  border-radius: 8px;
+}
+.palette .react-colorful__pointer {
+  width: 15px;
+  height: 15px;
+  border-color: white;
+  box-shadow: 0 1px 5px #0007;
+}
+.hex-line {
+  gap: 9px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  margin: 15px 0 12px;
+  background: var(--control-bg, #151519);
+}
+.hex-line:focus-within {
+  border-color: var(--accent);
+}
+.hex-line input {
+  min-width: 0;
+  flex: 1;
+  outline: none;
+  text-transform: uppercase;
+  font:
+    13px Consolas,
+    monospace;
+}
+.hex-line span {
+  color: var(--muted);
+  font-size: 10px;
+}
+.color-presets button {
+  width: 20px;
+  height: 20px;
+}
+.color-presets svg.lucide {
+  margin: auto;
+  color: #141420;
+  stroke-width: 2.5;
+}
+.color-presets button:first-child svg {
+  color: white;
+}
+.color-presets button:hover {
+  transform: scale(1.13);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-popup {
+    animation: appear-menu 0.13s ease-out;
+  }
+  @keyframes appear-menu {
+    from {
+      opacity: 0;
+      translate: 0 -3px;
+    }
+  }
+}

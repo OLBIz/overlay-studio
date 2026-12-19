@@ -1,3 +1,4 @@
+import { applyLanguage, t } from "../shared/i18n";
 import { create } from "zustand";
 import type { Studio, Action, Item } from "../shared/model";
 export type Page =
@@ -24,19 +25,25 @@ export const useStudio = create<State>(() => ({
   collapsed: false,
 }));
 export const set = useStudio.setState;
+export function updateStudio(studio: Studio) {
+  applyLanguage(studio.language);
+  document.documentElement.lang = studio.language;
+  document.documentElement.dataset.theme = studio.theme;
+  set({ studio });
+}
 export const go = (page: Page, id?: string) =>
   set({ page, id, dialog: undefined });
 export const modal = (dialog?: Dialog) => set({ dialog, toast: undefined });
 let timer: number;
 export function toast(text: string) {
-  set({ toast: text });
+  set({ toast: t(text) });
   clearTimeout(timer);
   timer = window.setTimeout(() => set({ toast: undefined }), 3200);
 }
 export async function send(a: Action, success?: string) {
   try {
     const studio = await window.studio.send(a);
-    set({ studio });
+    updateStudio(studio);
     if (success) toast(success);
     return studio;
   } catch (e) {

@@ -2,6 +2,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { position, type Config, type Playback } from "../shared/model";
 import "@fontsource-variable/inter/index.css";
+import { RhythmBars } from "./RhythmBars";
 import "./widget.css";
 export type Props = { config: Config; track: Playback; enabled?: boolean };
 const clock = (ms: number) =>
@@ -107,11 +108,16 @@ export const NowPlaying = memo(function NowPlaying({
   config: c,
   enabled = true,
 }: Props) {
+  const privateTrack =
+    track.providerId === "spotify" || track.providerId === "windows-private";
+  const [broken, setBroken] = useState("");
+  const art =
+    track.artworkUrl && broken !== track.artworkUrl ? track.artworkUrl : "";
   const reduced = useReducedMotion(),
     [palette, setPalette] = useState<ReturnType<typeof sample>>(),
     [expired, expire] = useState(false);
   useEffect(() => {
-    if (!c.automatic || !track.artworkUrl) {
+    if (privateTrack || !c.automatic || !art) {
       setPalette(undefined);
       return;
     }
@@ -123,11 +129,11 @@ export const NowPlaying = memo(function NowPlaying({
         setPalette(undefined);
       }
     };
-    img.src = track.artworkUrl;
+    img.src = art;
     return () => {
       img.onload = null;
     };
-  }, [c.automatic, track.artworkUrl]);
+  }, [c.automatic, art, privateTrack]);
   useEffect(() => {
     expire(false);
     if (!track.isPlaying && c.hideAfter) {
@@ -143,7 +149,7 @@ export const NowPlaying = memo(function NowPlaying({
     enabled &&
     !!track.trackId &&
     (track.isPlaying || (!expired && c.pause !== "Hide"));
-  const duration = reduced ? 0 : 0.34 / c.speed;
+  const duration = reduced || privateTrack ? 0 : 0.34 / c.speed;
   const rgb =
     palette?.bg ??
     c.background
@@ -189,26 +195,38 @@ export const NowPlaying = memo(function NowPlaying({
               borderRadius: c.radius,
             }}
           >
-            {c.artwork !== "Hidden" && (
+            {c.artwork !== "Hidden" && art && (
               <motion.div
                 className="cover"
+                style={privateTrack ? { borderRadius: 8 } : undefined}
                 animate={{
                   width: compact ? 40 : 72,
                   height: compact ? 40 : 72,
                 }}
                 transition={transition}
               >
-                <AnimatePresence initial={false}>
-                  <motion.img
-                    key={track.artworkUrl}
-                    alt=""
-                    src={track.artworkUrl}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={transition}
+                {privateTrack ? (
+                  <img
+                    src={art}
+                    alt={track.album}
+                    style={{ objectFit: "contain" }}
+                    onError={() => setBroken(art)}
                   />
-                </AnimatePresence>
+                ) : (
+                  <AnimatePresence initial={false}>
+                    <motion.img
+                      key={track.artworkUrl}
+                      alt=""
+                      src={art}
+                      onError={() => setBroken(art)}
+                      style={{ objectFit: "contain" }}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={transition}
+                    />
+                  </AnimatePresence>
+                )}
               </motion.div>
             )}
             <div className="details">
@@ -216,19 +234,13 @@ export const NowPlaying = memo(function NowPlaying({
                 <div className="now-label">
                   {c.label && (track.isPlaying ? "NOW PLAYING" : "PAUSED")}
                   {c.equalizer && track.isPlaying && (
-                    <div className="eq" aria-hidden>
-                      {[0.55, 0.8, 0.42, 1, 0.62, 0.86, 0.46].map((v, i) => (
-                        <i
-                          key={i}
-                          style={{
-                            height: 16 * v,
-                            animationDelay: -i * 0.18 + "s",
-                            animationDuration:
-                              (0.4 + (i % 3) * 0.1) / c.speed + "s",
-                          }}
-                        />
-                      ))}
-                    </div>
+                    <RhythmBars
+                      key={track.trackId}
+                      demo={track.providerId === "demo"}
+                      privateTrack={privateTrack}
+                      speed={c.speed}
+                      gain={c.sensitivity}
+                    />
                   )}
                 </div>
               )}
@@ -245,7 +257,7 @@ export const NowPlaying = memo(function NowPlaying({
                   {c.artist && <div className="artist">{track.artist}</div>}
                 </motion.div>
               </AnimatePresence>
-              {!compact && (c.progress || c.time) && (
+              {!compact && track.durationMs > 0 && (c.progress || c.time) && (
                 <Progress track={track} time={c.time} progress={c.progress} />
               )}
             </div>

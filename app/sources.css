@@ -1,0 +1,132 @@
+.source-row,
+.source-now,
+.source-manual,
+.source-manual span {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.source-row {
+  padding: 17px 21px;
+}
+.source-row :is(.link, .btn, .status),
+.source-now .btn {
+  flex: none;
+}
+.source-row .link {
+  margin-right: 9px;
+}
+.source-row p,
+.source-now p,
+.source-caption p,
+.source-list p {
+  font-size: 12.5px;
+  line-height: 1.55;
+  margin-top: 3px;
+}
+.source-row .status .lucide {
+  width: 15px;
+  height: 15px;
+}
+.source-manual {
+  padding: 13px 21px;
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  font-size: 13px;
+}
+.source-manual span {
+  gap: 10px;
+  color: var(--muted);
+}
+.source-manual svg.lucide,
+.player-row svg.lucide {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.source-now {
+  margin: 0 20px 17px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--base);
+}
+.source-now img,
+.source-now .empty-art {
+  width: 62px;
+  height: 62px;
+  flex: none;
+  object-fit: contain;
+  border-radius: 8px;
+}
+.empty-art {
+  background: var(--panel);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+.source-now small {
+  color: var(--accent);
+  font-size: 11.5px;
+}
+.source-now h3 {
+  margin-top: 3px;
+}
+.source-caption {
+  margin: 25px 0 12px;
+}
+.service-block + .service-block,
+.source-list {
+  border-top: 1px solid var(--line);
+}
+.service-block .source-row {
+  padding-block: 14px;
+}
+.source-list {
+  padding: 10px 20px 16px;
+  background: color-mix(in srgb, var(--accent) 4%, transparent);
+}
+.music-services,
+.demo-source {
+  margin-bottom: 13px;
+}
+.music-services .symbol.yandex {
+  background: #ffc43d20;
+  color: #e9a629;
+}
+.music-services .symbol.apple {
+  background: #fa496e1f;
+  color: #fd5579;
+}
+.music-services .symbol.youtube {
+  background: #fa403821;
+  color: #fc5246;
+}
+.source-list .player-row {
+  font-size: 13px;
+}
+.source-list .player-row .lucide {
+  color: var(--muted);
+}
+.source-list .player-row small {
+  color: var(--muted);
+}
+.source-list .player-row h3 {
+  font-size: 13px;
+}
+.source-row .btn[aria-expanded="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+@media (max-width: 1050px) {
+  .source-row {
+    padding: 15px;
+    gap: 10px;
+  }
+  .source-row p {
+    font-size: 12px;
+  }
+  .source-row .link {
+    margin-right: 4px;
+  }
+}

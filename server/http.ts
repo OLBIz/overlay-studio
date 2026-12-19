@@ -111,7 +111,10 @@ export class OverlayServer {
       return;
     }
     const track = this.track();
-    if (track.providerId !== "demo" || client.bufferedAmount > 131072) {
+    if (
+      !["demo", "windows"].includes(track.providerId) ||
+      client.bufferedAmount > 8000000
+    ) {
       client.terminate();
       return;
     }
@@ -128,6 +131,19 @@ export class OverlayServer {
       return;
     }
     client.send(JSON.stringify(result.data));
+  }
+  publishLevels(levels: number[]) {
+    if (!this.clients.size) return;
+    const track = this.track();
+    if (track.providerId !== "windows" || !track.isPlaying) return;
+    const message = JSON.stringify({ type: "rhythm", levels });
+    const items = this.data().items;
+    for (const [client, id] of this.clients) {
+      if (client.readyState !== WebSocket.OPEN || client.bufferedAmount > 4096)
+        continue;
+      const item = items.find((item) => item.id === id);
+      if (item?.enabled && item.config.equalizer) client.send(message);
+    }
   }
   publish() {
     this.clients.forEach((id, c) => this.send(c, id));
