@@ -1,9 +1,5 @@
 import { it, expect } from "vitest";
-import {
-  normalizeSession,
-  forBroadcast,
-  allowedPlayer,
-} from "../providers/windows";
+import { normalizeSession, allowedPlayer } from "../providers/windows";
 import {
   automatic,
   identifyPlayer,
@@ -12,7 +8,13 @@ import {
   serviceSource,
   resolvePlayer,
 } from "../shared/services";
-import { action, dataSchema, initial, empty } from "../shared/model";
+import {
+  action,
+  dataSchema,
+  initial,
+  empty,
+  forBroadcast,
+} from "../shared/model";
 it("recognizes desktop music clients, keeps browser bindings explicit", () => {
   expect(identifyPlayer("ru.yandex.desktop.YandexMusic")).toBe("yandex");
   expect(identifyPlayer("AppleInc.AppleMusicWin_123!App")).toBe("apple");
@@ -86,5 +88,13 @@ it("renders the Windows Spotify thumbnail locally and clears the previous OBS fr
     title: "",
     trackId: "",
     artworkUrl: "",
+  });
+  expect(forBroadcast(preview, true)).toMatchObject({
+    providerId: "windows",
+    trackId: preview.trackId,
+    title: "Private",
+    isPlaying: true,
+    artworkUrl: "",
+    album: "",
   });
 });

@@ -378,7 +378,7 @@ export function Connections({ studio: s }: { studio: Studio }) {
         <p className="policy">
           <Info />
           {t(
-            "Spotify is available in private previews only. Its tracks and artwork are never sent to OBS.",
+            "The Spotify account connection is for private preview. OBS can show titles and artists from Windows media sessions.",
           )}
         </p>
         {connected && sp.trackId && (

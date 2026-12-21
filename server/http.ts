@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { join, resolve } from "node:path";
 import { WebSocketServer, WebSocket } from "ws";
 import {
+  forBroadcast,
   snapshotSchema,
   type Data,
   type Playback,
@@ -110,7 +111,11 @@ export class OverlayServer {
       client.close(4004);
       return;
     }
-    const track = this.track();
+    const source = this.track();
+    const track = forBroadcast(
+      source,
+      item.enabled && item.config.showSpotifyTrack,
+    );
     if (
       !["demo", "windows"].includes(track.providerId) ||
       client.bufferedAmount > 8000000
@@ -122,7 +127,10 @@ export class OverlayServer {
       type: "snapshot",
       kind: item.kind,
       enabled: item.enabled,
-      config: item.config,
+      config:
+        source.providerId === "windows-private"
+          ? { ...item.config, equalizer: false }
+          : item.config,
       track,
     };
     const result = snapshotSchema.safeParse(frame);

@@ -79,9 +79,6 @@ const args = () => [
 ];
 export const allowedPlayer = (id: string) =>
   !!id && !id.startsWith("@") && !isSpotifyApp(id);
-export function forBroadcast(track: Playback): Playback {
-  return track.providerId === "windows-private" ? empty("windows") : track;
-}
 export async function players() {
   if (process.platform !== "win32") return [];
   const { stdout } = await promisify(execFile)(executable, args(), {

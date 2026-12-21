@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.2
+
+- Add a per-widget option to show the current Spotify title and artist from Windows in OBS. The existing source URL keeps working.
+
+## 1.4.1
+
+- Prefer a playing OBS-compatible Windows session when Spotify is also playing.
+- Explain empty OBS output in the editor and provide a button to switch to demo music without replacing the Browser Source URL.
+
 ## 1.4.0
 
 - Show Update with the installed and incoming versions in the Windows installer. Keep the existing installation folder, user settings and OBS URLs.

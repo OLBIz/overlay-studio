@@ -110,6 +110,26 @@ export const empty = (providerId: string): Playback => ({
   lastUpdated: Date.now(),
   connection: "connected",
 });
+export function forBroadcast(
+  track: Playback,
+  showSpotifyTrack = false,
+): Playback {
+  if (track.providerId !== "windows-private") return track;
+  if (!showSpotifyTrack) return empty("windows");
+  return {
+    providerId: "windows",
+    trackId: track.trackId,
+    title: track.title,
+    artist: track.artist,
+    album: "",
+    artworkUrl: "",
+    durationMs: track.durationMs,
+    positionMs: track.positionMs,
+    isPlaying: track.isPlaying,
+    lastUpdated: track.lastUpdated,
+    connection: track.connection,
+  };
+}
 export const position = (p: Playback, now = Date.now()) =>
   Math.max(
     0,

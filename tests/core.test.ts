@@ -5,6 +5,7 @@ import {
   configSchema,
   defaults,
   initial,
+  makeItem,
   action,
   position,
   snapshotSchema,
@@ -185,6 +186,61 @@ it("streams the exact player image to OBS and removes it when a new track lacks 
     expect(await update).toMatchObject({ title: "Second", artworkUrl: "" });
   } finally {
     socket.terminate();
+    await server.close();
+  }
+});
+it("saves the Spotify text option per widget and only sends it to the selected source", async () => {
+  const data = initial();
+  const selected = data.items[0];
+  const other = makeItem("Other scene");
+  data.items.push(other);
+  selected.config.showSpotifyTrack = true;
+  const store = new Store(
+    join(mkdtempSync(join(tmpdir(), "overlay-test-")), "studio.json"),
+  );
+  store.save(data);
+  const restored = store.load();
+  const track = normalizeSession(
+    {
+      source: "Spotify.exe",
+      title: "Test track",
+      artist: "Test artist",
+      album: "Private album",
+      cover: "iVBORw0KGgo=",
+      playing: true,
+    },
+    empty("windows"),
+  );
+  const server = new OverlayServer(
+    () => restored,
+    () => track,
+    process.cwd(),
+    () => {},
+  );
+  const host = "127.0.0.1:" + (await server.listen(0));
+  async function read(id: string) {
+    const socket = new WebSocket("ws://" + host + "/ws/" + id, {
+      origin: "http://" + host,
+    });
+    try {
+      const [message] = await once(socket, "message");
+      return snapshotSchema.parse(JSON.parse(String(message)));
+    } finally {
+      socket.terminate();
+    }
+  }
+  try {
+    expect((await read(selected.id)).track).toMatchObject({
+      title: "Test track",
+      artist: "Test artist",
+      artworkUrl: "",
+      album: "",
+    });
+    expect((await read(other.id)).track).toMatchObject({
+      title: "",
+      trackId: "",
+    });
+  } finally {
     await server.close();
   }
 });

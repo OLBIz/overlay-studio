@@ -114,6 +114,21 @@ const ru: Record<string, string> = {
   loading: "Подключение",
   error: "Ошибка",
   "Use demo": "Включить демо",
+  "Use demo in OBS": "Включить демо в OBS",
+  "Switch all OBS widgets to demo music":
+    "Переключить все виджеты OBS на демотреки",
+  "Enable the widget in My Overlays to show it in OBS.":
+    "Включите виджет в разделе «Мои оверлеи», чтобы он появился в OBS.",
+  "Show Spotify track in OBS": "Показать трек Spotify в OBS",
+  "Spotify track in OBS": "Трек Spotify в OBS",
+  "Show the title and artist from Windows on this widget.":
+    "Для этого виджета можно вывести название и исполнителя из Windows.",
+  "Title and artist from Windows media. Spotify artwork stays in private preview.":
+    "Название и исполнитель из Windows. Обложка Spotify доступна в личном просмотре.",
+  "Waiting for music. Start playback in a compatible player.":
+    "Ожидание музыки. Запустите трек в совместимом плеере.",
+  "Playback is paused. The widget follows your pause settings in OBS.":
+    "Трек на паузе. Видимость в OBS зависит от настроек паузы виджета.",
   "Windows player": "Плеер Windows",
   "Searching…": "Поиск…",
   "Find players": "Найти плееры",
@@ -124,8 +139,8 @@ const ru: Record<string, string> = {
   "Waiting for music": "Ожидание музыки",
   Retry: "Повторить",
   "Use in OBS": "Вывести в OBS",
-  "Spotify is available in private previews only. Its tracks and artwork are never sent to OBS.":
-    "Spotify доступен только для личного предпросмотра. Данные и обложки из Spotify в OBS не передаются.",
+  "The Spotify account connection is for private preview. OBS can show titles and artists from Windows media sessions.":
+    "Подключение аккаунта Spotify служит для личного просмотра. Источник OBS может показывать название и исполнителя из медиасессии Windows.",
   "Open in Spotify": "Открыть в Spotify",
   "No current track. Play a song in Spotify to see it here.":
     "Включите трек в Spotify, чтобы увидеть его здесь.",

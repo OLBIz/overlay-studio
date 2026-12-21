@@ -33,16 +33,22 @@ if (!$source) {
 function Get-PlayerSession {
   $current = $manager.GetCurrentSession()
   $follow = $source -eq '@windows:current'
-  if ($current -and ($follow -or $current.SourceAppUserModelId -eq $source) -and $current.GetPlaybackInfo().PlaybackStatus.ToString() -eq 'Playing') {
-    return $current
-  }
   $fallback = $null
-  if ($current -and ($follow -or $current.SourceAppUserModelId -eq $source)) { $fallback = $current }
-  foreach ($candidate in $manager.GetSessions()) {
-    if (!$follow -and $candidate.SourceAppUserModelId -ne $source) { continue }
-    if ($candidate.GetPlaybackInfo().PlaybackStatus.ToString() -eq 'Playing') { return $candidate }
+  $privatePlaying = $null
+  foreach ($candidate in (@($current) + @($manager.GetSessions()))) {
+    if (!$candidate) { continue }
+    try {
+      $id = $candidate.SourceAppUserModelId
+      if (!$follow -and $id -ne $source) { continue }
+      $playing = $candidate.GetPlaybackInfo().PlaybackStatus.ToString() -eq 'Playing'
+    } catch { continue }
+    if ($playing) {
+      if ($id -notmatch 'spotify') { return $candidate }
+      if (!$privatePlaying) { $privatePlaying = $candidate }
+    }
     if (!$fallback) { $fallback = $candidate }
   }
+  if ($privatePlaying) { return $privatePlaying }
   return $fallback
 }
 $prev = ''

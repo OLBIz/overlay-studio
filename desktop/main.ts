@@ -16,7 +16,6 @@ import {
   WindowsMusicProvider,
   players,
   allowedPlayer,
-  forBroadcast,
 } from "../providers/windows";
 import {
   automatic,
@@ -155,7 +154,7 @@ async function start() {
   function createServer() {
     return new OverlayServer(
       () => data,
-      () => forBroadcast(live()),
+      live,
       ui,
       notify,
       (q) => spotify.callback(q),
@@ -354,7 +353,7 @@ async function start() {
       save({ ...data, player: cmd.source });
       if (cmd.source) windows.start(changed);
       else windows.stop();
-      server.publish();
+      changed();
     } else if (cmd.type === "connect") {
       if (!online) throw Error("Start the local server first.");
       save({ ...data, clientId: cmd.clientId });

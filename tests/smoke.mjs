@@ -84,12 +84,23 @@ try {
   );
   const title = await obs.locator(".song-title").textContent();
   await click("Adaptive");
-  await obs.locator('.island[data-preset="Adaptive"]').waitFor();
-  await p.waitForTimeout(700);
+  for (const page of [p, obs])
+    await page.waitForFunction(() => {
+      const el = document.querySelector('.island[data-preset="Adaptive"]');
+      return el && getComputedStyle(el).color !== "rgb(196, 181, 253)";
+    });
   const color = (page) =>
     page.locator(".island").evaluate((el) => getComputedStyle(el).color);
-  assert.equal(await color(p), await color(obs));
-  assert.notEqual(await color(obs), "rgb(196, 181, 253)");
+  // The two renderers finish their color transitions independently.
+  const deadline = Date.now() + 7000;
+  let colors;
+  do {
+    colors = await Promise.all([color(p), color(obs)]);
+    if (colors[0] === colors[1]) break;
+    await p.waitForTimeout(100);
+  } while (Date.now() < deadline);
+  assert.equal(colors[0], colors[1]);
+  assert.notEqual(colors[1], "rgb(196, 181, 253)");
   await p.getByRole("combobox", { name: "Font" }).click();
   await shot("fonts");
   await p.keyboard.press("ArrowDown");
@@ -179,6 +190,45 @@ try {
     .first()
     .waitFor();
   await shot("connections");
+  await app.evaluate(() => {
+    const child = process.getBuiltinModule("child_process");
+    const { PassThrough } = process.getBuiltinModule("stream");
+    const { EventEmitter } = process.getBuiltinModule("events");
+    const spawn = child.spawn;
+    child.spawn = (file, args, options) => {
+      if (options?.env?.OVERLAY_PLAYER !== "@windows:current")
+        return spawn(file, args, options);
+      child.spawn = spawn;
+      const session = new EventEmitter();
+      session.stdout = new PassThrough();
+      session.kill = () => session.stdout.end();
+      session.stdout.write(
+        JSON.stringify({
+          source: "Spotify.exe",
+          title: "Track from Windows",
+          artist: "Artist from Windows",
+          playing: true,
+          cover: "iVBORw0KGgo=",
+        }) + "\n",
+      );
+      return session;
+    };
+  });
+  await click("Follow Windows");
+  await obs.locator(".island").waitFor({ state: "detached" });
+  await click("Overview");
+  await click("Edit overlay");
+  await click("Show Spotify track in OBS");
+  await obs.getByText("Track from Windows", { exact: true }).waitFor();
+  await obs.getByText("Artist from Windows", { exact: true }).waitFor();
+  assert.equal(await obs.locator(".cover img").count(), 0);
+  assert.equal(await obs.evaluate(() => performance.timeOrigin), nav);
+  await p.getByRole("switch", { name: "Spotify track in OBS" }).click();
+  await obs.locator(".island").waitFor({ state: "detached" });
+  await click("Use demo in OBS");
+  await obs.getByText(title, { exact: true }).waitFor();
+  assert.equal(await obs.evaluate(() => performance.timeOrigin), nav);
+  await click("Connections");
   // Exercise linking without opening an external account or recording the user's session.
   await app.evaluate((_, cover) => {
     const child = process.getBuiltinModule("child_process");

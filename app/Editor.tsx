@@ -11,7 +11,13 @@ import {
   VolumeX,
   Radio,
 } from "lucide-react";
-import { type Item, type Config, urlFor, type Playback } from "../shared/model";
+import {
+  type Item,
+  type Config,
+  forBroadcast,
+  urlFor,
+  type Playback,
+} from "../shared/model";
 import { widgets } from "../widgets/registry";
 import { MockMusicProvider, type DemoAction } from "../providers/mock";
 import { copy, go, send, useStudio } from "./state";
@@ -58,7 +64,32 @@ export function Editor({ item }: { item: Item }) {
   const spotify =
     studio.spotify.connection === "connected" && !!studio.spotify.trackId;
   const local = personal && spotify && !test;
-  const systemPrivate = studio.live.providerId === "windows-private" && !test;
+  const systemPrivate = studio.live.providerId === "windows-private";
+  const spotifyInObs = systemPrivate && config.showSpotifyTrack && item.enabled;
+  const canShowSpotifyTrack =
+    systemPrivate &&
+    !config.showSpotifyTrack &&
+    item.enabled &&
+    studio.status.online;
+  const previewTrack = spotifyInObs
+    ? forBroadcast(studio.live, true)
+    : studio.live;
+  const outputNotice = !studio.status.online
+    ? "Server offline. Check Settings."
+    : !item.enabled
+      ? "Enable the widget in My Overlays to show it in OBS."
+      : canShowSpotifyTrack
+        ? "Show the title and artist from Windows on this widget."
+        : studio.live.connection === "error"
+          ? "Windows could not read media sessions."
+          : studio.live.connection === "loading"
+            ? "Searching…"
+            : !studio.live.trackId
+              ? "Waiting for music. Start playback in a compatible player."
+              : !studio.live.isPlaying
+                ? "Playback is paused. The widget follows your pause settings in OBS."
+                : undefined;
+  const canDemo = studio.status.online && item.enabled && !!studio.player;
   const Panel = widgets[item.kind].editor;
   const url = urlFor(studio.port, item.id, item.kind);
   return (
@@ -84,16 +115,48 @@ export function Editor({ item }: { item: Item }) {
       <div className="edit-body">
         <div className="workspace">
           <Preview
-            item={{ ...item, config }}
-            track={local ? studio.spotify : (test ?? studio.live)}
+            item={{
+              ...item,
+              config:
+                spotifyInObs && !local && !test
+                  ? { ...config, equalizer: false }
+                  : config,
+            }}
+            track={local ? studio.spotify : (test ?? previewTrack)}
             editor
           />
-          {systemPrivate && !local && (
-            <p className="policy">
-              {t(
-                "Spotify is available in private previews only. Its tracks and artwork are never sent to OBS.",
+          {outputNotice && (
+            <div className="policy flex-wrap justify-between">
+              <p role="status">{t(outputNotice)}</p>
+              {canShowSpotifyTrack ? (
+                <button
+                  className="btn primary"
+                  onClick={() => {
+                    demo.stop();
+                    setTest(undefined);
+                    setPersonal(false);
+                    change({ ...config, showSpotifyTrack: true });
+                  }}
+                >
+                  {t("Show Spotify track in OBS")}
+                </button>
+              ) : null}
+              {canDemo && (
+                <button
+                  className="btn"
+                  title={t("Switch all OBS widgets to demo music")}
+                  onClick={async () => {
+                    if (await send({ type: "player", source: "" })) {
+                      demo.stop();
+                      setTest(undefined);
+                      setPersonal(false);
+                    }
+                  }}
+                >
+                  {t("Use demo in OBS")}
+                </button>
               )}
-            </p>
+            </div>
           )}
           {spotify && (
             <div className="listen">

@@ -97,6 +97,7 @@ export function MusicSettings({ value: c, change }: Props) {
       | "fitSource"
       | "automatic"
       | "artist"
+      | "showSpotifyTrack"
       | "label"
       | "progress"
       | "time"
@@ -177,6 +178,12 @@ export function MusicSettings({ value: c, change }: Props) {
         <h3>{t("Elements")}</h3>
         {toggle("label", "Now playing label")}
         {toggle("artist", "Artist")}
+        {toggle("showSpotifyTrack", "Spotify track in OBS")}
+        <p className="fit-info">
+          {t(
+            "Title and artist from Windows media. Spotify artwork stays in private preview.",
+          )}
+        </p>
         {toggle("time", "Time")}
         {toggle("progress", "Progress bar")}
         {toggle("equalizer", "Rhythm bars")}
