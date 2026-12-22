@@ -68,7 +68,7 @@
     .status.disconnected,
     .status.loading,
     .server code,
-    .source button,
+    .source > button,
     .settings svg
   ) {
   color: #535468;
@@ -80,7 +80,7 @@
   background: var(--line);
 }
 [data-theme="light"]
-  :is(.server, .field, .source button, .segments, .soon, .count, .coming) {
+  :is(.server, .field, .source > button, .segments, .soon, .count, .coming) {
   border-color: var(--line);
   background: #f0f0f6;
 }

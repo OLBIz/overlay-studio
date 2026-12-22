@@ -1,0 +1,304 @@
+.activity-workspace {
+  gap: 17px;
+}
+.activity-workspace .activity-source .status {
+  text-transform: none;
+}
+.activity-workspace > *:not(.stage) {
+  flex-shrink: 0;
+}
+.activity-background .icon svg {
+  color: #e8e8f4;
+}
+.activity-background .icon[aria-pressed="true"] svg {
+  color: #c4b5fd;
+}
+.activity-workspace .activity-stage {
+  min-height: 230px;
+  border: 1px solid var(--line);
+}
+.activity-background {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 3;
+}
+.activity-background .studio-control,
+.activity-background .icon,
+.activity-stage .badge,
+.activity-stage .dims {
+  color: #f4f4fa;
+  background: #15151dda;
+  border: 1px solid #ffffff1a;
+  backdrop-filter: blur(8px);
+}
+.activity-background .icon {
+  width: 30px;
+  height: 30px;
+}
+.activity-background .icon[aria-pressed="true"] {
+  color: #c4b5fd;
+  background: #30284a;
+}
+.activity-background .studio-control {
+  width: auto;
+  min-width: 0;
+  gap: 8px;
+}
+.activity-stage .badge {
+  top: 14px;
+  left: 14px;
+}
+.event-buttons,
+.obs-actions,
+.activity-audio {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.event-buttons.extras {
+  margin-top: 7px;
+}
+.event-buttons .btn {
+  font-size: 11.5px;
+  gap: 6px;
+  padding: 0 9px;
+}
+.event-buttons .btn[aria-pressed="true"],
+.activity-types button[aria-pressed="true"],
+.activity-presets button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--accent) 56%, transparent);
+  background: color-mix(in srgb, var(--accent) 11%, var(--panel));
+  color: var(--accent);
+}
+.event-buttons svg.lucide,
+.simulator .link svg.lucide,
+.activity-source svg.lucide,
+.activity-audio svg.lucide {
+  width: 14px;
+  height: 14px;
+}
+.simulator .link {
+  font-size: 12px;
+}
+.combo-members {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.activity-source .obs-actions {
+  margin-top: 10px;
+}
+.source.activity-source .obs-actions button {
+  margin: 0;
+  width: auto;
+  font-size: 12px;
+  height: 32px;
+  padding: 0 10px;
+  justify-content: center;
+  gap: 6px;
+}
+.source.activity-source .obs-actions .icon {
+  padding: 0;
+  width: 30px;
+  background: none;
+  border-color: transparent;
+  color: var(--muted);
+}
+.source.activity-source .obs-actions .icon:hover {
+  color: var(--accent);
+  background: var(--panel);
+}
+.activity-source .obs-actions .primary span {
+  font-size: 11px;
+  opacity: 0.85;
+}
+.activity-link {
+  align-self: flex-start;
+  margin-bottom: 4px;
+}
+.activity-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.activity-presets button,
+.activity-types button {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--base);
+  font-size: 12px;
+  font-weight: 550;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 43px;
+}
+.activity-presets button:hover,
+.activity-types button:hover {
+  border-color: var(--accent);
+}
+.activity-presets i {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: #15151b;
+  border: 1px solid #585762;
+  width: 34px;
+  height: 18px;
+  border-radius: 8px;
+  padding: 3px;
+}
+.activity-presets span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c4b5fd;
+}
+.activity-presets b {
+  width: 13px;
+  height: 2px;
+  background: #ddd;
+  border-radius: 2px;
+  box-shadow: 0 4px #9998;
+  transform: translateY(-2px);
+}
+.activity-presets [data-style="Glass"] i {
+  background: linear-gradient(135deg, #d9ceff72, #9894f22b);
+  border-color: #bfb5ec90;
+}
+.activity-presets [data-style="Minimal"] i {
+  border-radius: 3px;
+}
+.activity-presets [data-style="Minimal"] span {
+  width: 2px;
+  height: 10px;
+  background: #78dcb1;
+  border-radius: 1px;
+}
+.activity-presets [data-style="Terminal"] i {
+  border-radius: 4px;
+}
+.activity-presets [data-style="Terminal"] span {
+  background: none;
+  border-top: 1.5px solid #9dedc0;
+  border-right: 1.5px solid #9dedc0;
+  border-radius: 0;
+  transform: rotate(45deg);
+  width: 5px;
+  height: 5px;
+}
+.activity-presets [data-style="Terminal"] b {
+  height: 1px;
+  background: #9dedc0;
+  box-shadow: none;
+  transform: translateY(2px);
+  width: 9px;
+}
+.activity-settings section + section {
+  padding-block: 0;
+}
+.section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 48px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.section-toggle svg {
+  color: var(--muted);
+}
+.section-toggle svg:last-child {
+  margin-left: auto;
+  transition: transform 0.2s;
+}
+.section-toggle[aria-expanded="true"] svg:first-child,
+.section-toggle:hover {
+  color: var(--accent);
+}
+.section-toggle[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.section-fields {
+  padding-bottom: 14px;
+}
+.activity-settings .prop > span {
+  white-space: normal;
+  line-height: 1.25;
+}
+.activity-settings .prop input[type="number"] {
+  width: 90px;
+}
+.activity-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 8px 0;
+}
+.activity-field input {
+  width: 100%;
+  user-select: text;
+  font-size: 12px;
+}
+.activity-types {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin: 6px 0 12px;
+}
+.activity-types button {
+  height: 32px;
+  border-radius: 6px;
+  background: #17171b;
+}
+.activity-types button[aria-pressed="true"] {
+  background: #373044;
+}
+.activity-audio .btn {
+  padding: 0 8px;
+  gap: 6px;
+  font-size: 11px;
+  height: 32px;
+}
+.activity-audio {
+  margin: 9px 0;
+}
+.activity-providers {
+  display: block;
+  color: var(--accent);
+  font-size: 11px;
+  margin-top: 7px;
+}
+.library footer h3 svg {
+  color: var(--accent);
+}
+@media (max-width: 1110px) {
+  .activity-stage .badge {
+    display: none;
+  }
+  .activity-background {
+    top: 10px;
+    right: 10px;
+  }
+  .activity-workspace .activity-stage {
+    min-height: 213px;
+  }
+  .activity-source .obs-actions .primary span {
+    display: none;
+  }
+  .activity-settings .prop input[type="range"] {
+    width: 76px;
+  }
+}

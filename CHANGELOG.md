@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.1
+
+- Add direct access to Twitch Developer Console and a manual activation option when opening the browser fails.
+- Keep Twitch device authorization active after a browser launch failure and explain rejected Client IDs.
+
+## 1.5.0
+
+- Add Stream Activity with seven alert types, four animated presets, per-widget queues, combos, local sounds and offline simulations.
+- Connect Twitch through device authorization and EventSub WebSockets. Store tokens in Electron safeStorage.
+- Add a dedicated transparent OBS source with live configuration, optional test sends and queue controls.
+
 ## 1.4.2
 
 - Add a per-widget option to show the current Spotify title and artist from Windows in OBS. The existing source URL keeps working.

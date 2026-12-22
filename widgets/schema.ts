@@ -1,3 +1,4 @@
+import { activityDefinition } from "../shared/activity";
 import { z } from "zod";
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
 export const configSchema = z
@@ -58,7 +59,10 @@ export const definition = {
   schema: configSchema,
   defaults,
 } as const;
-export const catalog = { music: definition } as const;
+export const catalog = {
+  music: definition,
+  activity: activityDefinition,
+} as const;
 export type Kind = keyof typeof catalog;
 export const kinds = Object.keys(catalog) as [Kind, ...Kind[]];
 export const configForWidget = z.union(

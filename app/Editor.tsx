@@ -1,8 +1,6 @@
 import { t } from "../shared/i18n";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  ArrowLeft,
-  Check,
   Copy,
   Pause,
   Play,
@@ -13,6 +11,7 @@ import {
 } from "lucide-react";
 import {
   type Item,
+  type MusicItem,
   type Config,
   forBroadcast,
   urlFor,
@@ -20,39 +19,26 @@ import {
 } from "../shared/model";
 import { widgets } from "../widgets/registry";
 import { MockMusicProvider, type DemoAction } from "../providers/mock";
-import { copy, go, send, useStudio } from "./state";
+import { EditorHeader, useWidgetConfig } from "./EditorShared";
+import { copy, send, useStudio } from "./state";
 import logo from "./spotify.svg";
 import { Preview } from "./Preview";
 export function Editor({ item }: { item: Item }) {
+  if (item.kind === "activity") {
+    const ActivityEditor = widgets.activity.editor;
+    return <ActivityEditor item={item} />;
+  }
+  return <MusicEditor item={item} />;
+}
+function MusicEditor({ item }: { item: MusicItem }) {
   const studio = useStudio((s) => s.studio)!;
-  const [config, setConfig] = useState(item.config),
-    [saved, setSaved] = useState("Saved");
+  const { config, change, saved } = useWidgetConfig<Config>(
+    item.id,
+    item.config,
+  );
   const [test, setTest] = useState<Playback>(),
     [demo] = useState(() => new MockMusicProvider());
-  const pending = useRef<Config | undefined>(undefined),
-    timer = useRef<number>(0);
-  useEffect(() => {
-    return () => {
-      demo.stop();
-      clearTimeout(timer.current);
-      if (pending.current)
-        void send({ type: "config", id: item.id, config: pending.current });
-    };
-  }, [item.id, demo]);
-  function change(value: Config) {
-    setConfig(value);
-    setSaved("Saving…");
-    pending.current = value;
-    if (timer.current) return;
-    timer.current = window.setTimeout(async () => {
-      timer.current = 0;
-      const latest = pending.current;
-      if (!latest) return;
-      pending.current = undefined;
-      const ok = await send({ type: "config", id: item.id, config: latest });
-      if (!pending.current) setSaved(ok ? "Saved" : "Save failed");
-    }, 65);
-  }
+  useEffect(() => () => demo.stop(), [demo]);
   function run(action: DemoAction) {
     if (!test) {
       demo.current = local ? studio.demo : studio.live;
@@ -94,24 +80,7 @@ export function Editor({ item }: { item: Item }) {
   const url = urlFor(studio.port, item.id, item.kind);
   return (
     <div className="editor">
-      <div className="edit-head flex items-center gap-3">
-        <button
-          className="icon"
-          title={t("Back to overlays")}
-          onClick={() => go("My Overlays")}
-        >
-          <ArrowLeft />
-        </button>
-        <h2>{item.name}</h2>
-        <small className="saved">
-          {saved === "Saved" && <Check />}
-          {t(saved)}
-        </small>
-        <button className="btn primary ml-auto" onClick={() => copy(item.id)}>
-          <Copy />
-          {t("Copy OBS URL")}
-        </button>
-      </div>
+      <EditorHeader item={item} saved={saved} />
       <div className="edit-body">
         <div className="workspace">
           <Preview

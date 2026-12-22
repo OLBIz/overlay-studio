@@ -7,6 +7,8 @@ import {
   ChevronRight,
   ChevronLeft,
   AudioLines,
+  BellRing,
+  Twitch,
   LayoutGrid,
   Cable,
   MonitorPlay,
@@ -26,6 +28,11 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { type Item, type Studio, makeItem } from "../shared/model";
+import {
+  twitchClientIdSchema,
+  twitchActivationPage,
+  twitchDeveloperConsole,
+} from "../shared/activity";
 import { widgets } from "../widgets/registry";
 import { copy, go, modal, send } from "./state";
 import { Preview, Toggle } from "./Preview";
@@ -76,12 +83,13 @@ function Summary({ item, player }: { item: Item; player: string }) {
   return (
     <div className="summary">
       <span className="symbol">
-        <AudioLines />
+        {item.kind === "activity" ? <BellRing /> : <AudioLines />}
       </span>
       <div className="truncate">
         <h3 className="truncate">{item.name}</h3>
         <p>
-          {t(sourceName(player))} <span>·</span> {t(item.config.preset)}
+          {item.kind === "activity" ? t("Alerts") : t(sourceName(player))}{" "}
+          <span>·</span> {t(item.config.preset)}
         </p>
       </div>
     </div>
@@ -320,8 +328,16 @@ export function Library({ studio: s }: { studio: Studio }) {
             />
             <footer>
               <div>
-                <h3>{w.name}</h3>
+                <h3 className="flex items-center gap-2">
+                  {w.id === "activity" ? <BellRing /> : <AudioLines />}
+                  {w.name}
+                </h3>
                 <p>{t(w.description)}</p>
+                {w.id === "activity" && (
+                  <small className="activity-providers">
+                    Twitch · {t("Demo")}
+                  </small>
+                )}
               </div>
               <button className="btn primary" onClick={() => add(w.id)}>
                 <Plus />
@@ -354,6 +370,107 @@ export function Library({ studio: s }: { studio: Studio }) {
     </div>
   );
 }
+function TwitchConnection({ studio: s }: { studio: Studio }) {
+  const [client, setClient] = useState(s.twitchClientId);
+  const { connection, login, message, code } = s.twitch;
+  const valid = twitchClientIdSchema.safeParse(client).success;
+  const busy = connection === "loading",
+    linked = connection === "connected";
+  return (
+    <section className="panel connect mb-4">
+      <div className="flex items-center justify-between">
+        <h2 className="flex items-center gap-2">
+          <Twitch color="#ad8aff" />
+          Twitch {login && "· " + login}
+        </h2>
+        <span className={"status " + connection}>
+          <i className="dot" />
+          {t(connection)}
+        </span>
+      </div>
+      {!linked && !busy && (
+        <>
+          <p>
+            {t(
+              "Connect your channel to receive follows, subscriptions, gifts, raids and Bits in Stream Activity. Demo events work offline.",
+            )}
+          </p>
+          <label className="stack">
+            Twitch Client ID
+            <input
+              className="field"
+              placeholder={t("Public app Client ID")}
+              value={client}
+              aria-invalid={!!client && !valid}
+              aria-describedby="twitch-client-help"
+              spellCheck={false}
+              onChange={(e) => setClient(e.target.value.trim())}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && valid)
+                  void send({ type: "twitchConnect", clientId: client });
+              }}
+            />
+          </label>
+          <p id="twitch-client-help" className={client && !valid ? "warn" : ""}>
+            {t(
+              client && !valid
+                ? "Enter the Client ID from Twitch Developer Console."
+                : "In Twitch Developer Console, open your Public app and copy its Client ID.",
+            )}
+          </p>
+        </>
+      )}
+      {message && (
+        <p role="status" className={busy ? "" : "warn"}>
+          {t(message)}
+        </p>
+      )}
+      {code && (
+        <div className="flex items-center flex-wrap gap-2 mt-3">
+          <code className="select-text">{code}</code>
+          <button
+            className="btn"
+            onClick={() => send({ type: "twitchBrowser", page: "activation" })}
+          >
+            {t("Open Twitch activation page")} <ArrowUpRight />
+          </button>
+          <code className="select-text">{twitchActivationPage}</code>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2 mt-4">
+        {!busy && !linked && (
+          <button
+            className="btn primary"
+            disabled={!valid}
+            onClick={() => send({ type: "twitchConnect", clientId: client })}
+          >
+            {t("Connect Twitch")}
+            <ArrowUpRight />
+          </button>
+        )}
+        {!busy && !linked && (
+          <button
+            className="btn"
+            title={twitchDeveloperConsole}
+            onClick={() => send({ type: "twitchBrowser", page: "console" })}
+          >
+            {t("Get Client ID")} <ArrowUpRight />
+          </button>
+        )}
+        {s.twitchClientId && (
+          <button
+            className="btn"
+            onClick={async () => {
+              if (await send({ type: "twitchDisconnect" })) setClient("");
+            }}
+          >
+            {t(busy ? "Cancel" : "Disconnect")}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
 export function Connections({ studio: s }: { studio: Studio }) {
   const [clientId, setClient] = useState(s.clientId),
     sp = s.spotify;
@@ -364,9 +481,10 @@ export function Connections({ studio: s }: { studio: Studio }) {
     <div className="page">
       <Header
         title={t("Connections")}
-        description={t("Manage music sources for your workspace.")}
+        description={t("Manage music and stream events.")}
       />
       <MusicSources studio={s} />
+      <TwitchConnection studio={s} />
       <div className="panel connect">
         <div className="flex items-center justify-between">
           <img className="spotify" alt="Spotify" src={logo} />

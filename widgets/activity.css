@@ -1,0 +1,204 @@
+.activity-box,
+.activity-box * {
+  box-sizing: border-box;
+  line-height: 1.2;
+}
+.activity-box {
+  flex: none;
+  position: relative;
+  isolation: isolate;
+  text-align: left;
+  overflow: visible;
+}
+.activity-anchor,
+.activity-card,
+.activity-rest,
+.activity-symbol,
+.activity-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.activity-anchor {
+  transform-origin: top left;
+  position: absolute;
+  inset: 0;
+}
+.activity-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid;
+  isolation: isolate;
+  contain: layout paint;
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+}
+.activity-content,
+.activity-rest {
+  position: absolute;
+}
+.activity-content {
+  gap: 15px;
+  padding: 0 23px 0 18px;
+}
+.activity-symbol {
+  border-radius: 36%;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.activity-symbol svg.lucide,
+.activity-rest svg.lucide {
+  display: block;
+  stroke-width: 1.85;
+}
+.activity-copy {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+.activity-lines {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.12em;
+  width: 100%;
+}
+.activity-lines > div {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: start;
+  unicode-bidi: plaintext;
+}
+.activity-label {
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-weight: 760;
+  font-size: 0.51em;
+}
+.activity-name {
+  color: #f4f4f5;
+  letter-spacing: -0.03em;
+  font-weight: 660;
+}
+.activity-detail {
+  color: #92929e;
+  font-size: 0.65em;
+  font-weight: 480;
+}
+.activity-dot {
+  height: 6px;
+  width: 6px;
+  background: currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 12%, transparent);
+}
+.activity-count {
+  font-size: 0.85em;
+  font-weight: 720;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  padding: 0.3em 0.53em;
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.activity-time {
+  position: absolute;
+  bottom: 0;
+  left: 8%;
+  width: 84%;
+  height: 2px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ffffff0d;
+}
+.activity-time div {
+  height: 100%;
+  background: currentColor;
+  opacity: 0.8;
+  transform-origin: left;
+  border-radius: inherit;
+}
+.activity-card[data-preset="Glass"] {
+  box-shadow:
+    inset 0 1px 0 #ffffff1a,
+    inset 0 0 32px #ffffff08;
+}
+.activity-card[data-preset="Glass"]::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  background: radial-gradient(
+    ellipse at 18% 40%,
+    currentColor,
+    transparent 58%
+  );
+  opacity: 0.2;
+  filter: blur(16px);
+  z-index: -1;
+}
+.activity-card[data-preset="Glass"] .activity-detail {
+  color: #dedee8bf;
+}
+.activity-card[data-preset="Glass"] .activity-symbol {
+  box-shadow: inset 0 0 0 1px #ffffff24;
+  background: #ffffff0d;
+}
+.activity-card[data-preset="Minimal"] .activity-content {
+  gap: 6px;
+  padding-left: 9px;
+}
+.activity-card[data-preset="Minimal"] .activity-content::before {
+  content: "";
+  height: 54%;
+  width: 3px;
+  background: currentColor;
+  border-radius: 4px;
+  position: absolute;
+  left: 0;
+}
+.activity-card[data-preset="Minimal"] .activity-symbol,
+.activity-card[data-preset="Terminal"] .activity-symbol {
+  background: none;
+}
+.activity-card[data-preset="Minimal"] .activity-dot {
+  box-shadow: none;
+  width: 4px;
+  height: 4px;
+}
+.activity-card[data-preset="Terminal"] {
+  font-family: Consolas, monospace !important;
+}
+.activity-card[data-preset="Terminal"] .activity-content {
+  padding-left: 9px;
+  gap: 7px;
+}
+.activity-card[data-preset="Terminal"] .activity-label {
+  letter-spacing: 0.045em;
+  font-size: 0.59em;
+}
+.activity-card[data-preset="Terminal"] .activity-label::before {
+  content: "> ";
+}
+.activity-card[data-preset="Terminal"] .activity-dot {
+  border-radius: 1px;
+  width: 7px;
+  height: 13px;
+  box-shadow: none;
+}
+.activity-card[data-preset="Terminal"][data-reduced="false"] .activity-name {
+  animation: terminal-type 0.42s steps(20, end) both;
+}
+@keyframes terminal-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .activity-card * {
+    animation: none !important;
+  }
+}

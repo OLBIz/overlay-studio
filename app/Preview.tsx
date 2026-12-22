@@ -21,7 +21,9 @@ export function Preview({
   const [fit, resize] = useState(1),
     [grid, setGrid] = useState(false);
   const { width } = item.config;
-  const scale = item.config.fitSource ? 1 : item.config.scale;
+  const scale =
+    item.kind === "music" && item.config.fitSource ? 1 : item.config.scale;
+  const height = item.kind === "activity" ? item.config.height : 96;
   useLayoutEffect(() => {
     const el = ref.current!;
     function measure() {
@@ -29,7 +31,7 @@ export function Preview({
         Math.min(
           mini ? 0.74 : 1,
           (el.clientWidth - 34) / (width * scale),
-          (el.clientHeight - 44) / (96 * scale),
+          (el.clientHeight - 44) / (height * scale),
         ),
       );
     }
@@ -37,19 +39,22 @@ export function Preview({
     observer.observe(el);
     measure();
     return () => observer.disconnect();
-  }, [width, scale, mini]);
-  const View = widgets[item.kind].preview;
+  }, [width, height, scale, mini]);
+  const Music = widgets.music.preview,
+    Activity = widgets.activity.preview;
   return (
     <div ref={ref} className={"stage " + (grid ? "grid-bg" : "")}>
       {!mini && (
         <div className="badge">
           <i className="dot" />
           {t(
-            ["windows-private", "spotify"].includes(track.providerId)
-              ? "Private preview"
-              : editor
-                ? "Preview"
-                : "Live preview",
+            item.kind === "activity"
+              ? "Demo preview"
+              : ["windows-private", "spotify"].includes(track.providerId)
+                ? "Private preview"
+                : editor
+                  ? "Preview"
+                  : "Live preview",
           )}
         </div>
       )}
@@ -76,11 +81,15 @@ export function Preview({
         </div>
       )}
       <div className="stage-fit" style={{ transform: "scale(" + fit + ")" }}>
-        <View track={track} config={{ ...item.config, scale }} />
+        {item.kind === "activity" ? (
+          <Activity key={item.id} config={item.config} />
+        ) : (
+          <Music track={track} config={{ ...item.config, scale }} />
+        )}
       </div>
       {editor && (
         <small className="dims">
-          {item.config.fitSource
+          {item.kind === "music" && item.config.fitSource
             ? "OBS · 800 × " + Math.ceil((800 * 96) / width)
             : Math.ceil(width * scale) + " × " + Math.ceil(96 * scale)}{" "}
           {t("px")} {fit < 1 ? " · " + Math.round(fit * 100) + "%" : ""}

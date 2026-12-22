@@ -178,6 +178,7 @@ it("streams the exact player image to OBS and removes it when a new track lacks 
       type: "rhythm",
       levels,
     });
+    if (data.items[0].kind !== "music") throw Error("Expected music");
     data.items[0].config.equalizer = false;
     server.publishLevels(levels);
     track = normalizeSession({ title: "Second", playing: true }, track);
@@ -194,6 +195,7 @@ it("saves the Spotify text option per widget and only sends it to the selected s
   const selected = data.items[0];
   const other = makeItem("Other scene");
   data.items.push(other);
+  if (selected.kind !== "music") throw Error("Expected music");
   selected.config.showSpotifyTrack = true;
   const store = new Store(
     join(mkdtempSync(join(tmpdir(), "overlay-test-")), "studio.json"),
@@ -328,6 +330,7 @@ it("upgrades old settings while keeping the same overlay URL and appearance", ()
   const migrated = dataSchema.parse(raw);
   expect(migrated.items[0].id).toBe(old.items[0].id);
   expect(migrated).toMatchObject({ language: "en", theme: "dark", player: "" });
+  if (migrated.items[0].kind !== "music") throw Error("Expected music");
   expect(migrated.items[0].config.fitSource).toBe(true);
   expect(
     action.safeParse({ type: "language", language: "invalid" }).success,

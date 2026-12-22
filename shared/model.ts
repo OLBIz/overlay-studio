@@ -1,10 +1,17 @@
+import {
+  activitySchema,
+  twitchClientIdSchema,
+  activityDefinition,
+  scenarios,
+  type TwitchStatus,
+  type ActivityMessage,
+} from "./activity";
 import { serviceKeys, boundService } from "./services";
 import { z } from "zod";
 import {
   definition,
   configSchema,
   defaults,
-  catalog,
   kinds,
   configForWidget,
   type Kind,
@@ -15,31 +22,41 @@ const kind = z.enum(kinds);
 const id = z.uuid(),
   name = z.string().trim().min(1).max(54),
   port = z.int().min(1024).max(65535);
-export const itemSchema = z
-  .object({
-    id,
-    name,
-    kind,
-    version: z.int(),
-    enabled: z.boolean(),
-    config: configForWidget,
-  })
-  .strict()
-  .refine(
-    (i) =>
-      catalog[i.kind].version === i.version &&
-      catalog[i.kind].schema.safeParse(i.config).success,
-  );
+const common = { id, name, enabled: z.boolean() };
+export const itemSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    ...common,
+    kind: z.literal("music"),
+    version: z.literal(definition.version),
+    config: configSchema,
+  }),
+  z.strictObject({
+    ...common,
+    kind: z.literal("activity"),
+    version: z.literal(activityDefinition.version),
+    config: activitySchema,
+  }),
+]);
 export type Item = z.infer<typeof itemSchema>;
-export function makeItem(name: string, kind: Kind = definition.id): Item {
-  const w = catalog[kind];
+export type MusicItem = Extract<Item, { kind: "music" }>;
+export type ActivityItem = Extract<Item, { kind: "activity" }>;
+export function makeItem(name: string, kind: "activity"): ActivityItem;
+export function makeItem(name: string, kind?: "music"): MusicItem;
+export function makeItem(name: string, kind: Kind): Item;
+export function makeItem(name: string, kind: Kind = "music"): Item {
+  const base = { id: crypto.randomUUID(), name, enabled: true };
+  if (kind === "activity")
+    return {
+      ...base,
+      kind,
+      version: activityDefinition.version,
+      config: structuredClone(activityDefinition.defaults),
+    };
   return {
-    id: crypto.randomUUID(),
-    name,
+    ...base,
     kind,
-    version: w.version,
-    enabled: true,
-    config: { ...w.defaults },
+    version: definition.version,
+    config: { ...defaults },
   };
 }
 const language = z.enum(["en", "ru"]),
@@ -61,6 +78,10 @@ export const dataSchema = z
     theme: theme.default("dark"),
     player: z.string().max(512).default(""),
     bindings: z.partialRecord(service, appId).default({}),
+    twitchClientId: z
+      .string()
+      .regex(/^[a-zA-Z0-9]{0,64}$/)
+      .default(""),
     clientId: z.string().regex(/^([a-zA-Z0-9]{32})?$/),
   })
   .strict()
@@ -75,6 +96,7 @@ export const initial = (): Data => ({
   port: 17321,
   tray: true,
   startup: false,
+  twitchClientId: "",
   clientId: "",
   player: "",
   bindings: {},
@@ -144,18 +166,19 @@ export interface MusicProvider {
   start(onChange: () => void): void;
   stop(): void;
 }
-export const snapshotSchema = z
-  .object({
-    kind,
-    type: z.literal("snapshot"),
-    config: configForWidget,
-    enabled: z.boolean(),
-    track: playbackSchema,
-  })
-  .strict()
-  .refine(
-    (frame) => catalog[frame.kind].schema.safeParse(frame.config).success,
-  );
+export const snapshotSchema = z.strictObject({
+  kind: z.literal("music"),
+  type: z.literal("snapshot"),
+  config: configSchema,
+  enabled: z.boolean(),
+  track: playbackSchema,
+});
+export const activitySnapshot = z.strictObject({
+  kind: z.literal("activity"),
+  type: z.literal("snapshot"),
+  config: activitySchema,
+  enabled: z.boolean(),
+});
 export type Snapshot = z.infer<typeof snapshotSchema>;
 export const action = z.discriminatedUnion("type", [
   z.object({
@@ -192,6 +215,25 @@ export const action = z.discriminatedUnion("type", [
     source: appId.or(z.literal("")),
   }),
   z.object({ type: z.literal("player"), source: z.string().max(512) }),
+  z.object({
+    type: z.literal("twitchConnect"),
+    clientId: twitchClientIdSchema,
+  }),
+  z.object({ type: z.literal("twitchDisconnect") }),
+  z.object({
+    type: z.literal("twitchBrowser"),
+    page: z.enum(["console", "activation"]),
+  }),
+  z.object({
+    type: z.literal("activityTest"),
+    id,
+    scenario: z.enum(scenarios).exclude(["error", "load"]),
+  }),
+  z.object({
+    type: z.literal("activityControl"),
+    id,
+    op: z.enum(["skip", "clear", "open"]),
+  }),
   z.object({ type: z.literal("read") }),
 ]);
 export type Action = z.infer<typeof action>;
@@ -199,6 +241,8 @@ export type Status = { online: boolean; clients: number; error: string };
 export type MeterMode = "off" | "player" | "system" | "unavailable";
 export const levelsSchema = z.array(z.int().min(0).max(100)).length(7);
 export type Studio = Data & {
+  twitch: TwitchStatus;
+  sources: Record<string, number>;
   meter: MeterMode;
   status: Status;
   demo: Playback;
@@ -211,6 +255,9 @@ export type Studio = Data & {
   warning: string;
 };
 export type Bridge = {
+  activity: (fn: (id: string, message: ActivityMessage) => void) => () => void;
+  importSound: () => Promise<string | undefined>;
+  sound: (file: string) => Promise<Uint8Array>;
   rhythm: (fn: (levels: number[], personal: boolean) => void) => () => void;
   send: (action: Action) => Promise<Studio>;
   watch: (fn: (s: Studio) => void) => () => void;

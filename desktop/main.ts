@@ -1,3 +1,13 @@
+import { readFile } from "node:fs/promises";
+import { importSound } from "./sounds";
+import {
+  soundFile,
+  eventTypes,
+  twitchDeveloperConsole,
+} from "../shared/activity";
+import { MockStreamEventProvider } from "../providers/mockActivity";
+import { TwitchProvider } from "../providers/twitch";
+import type { Vault } from "../providers/spotify";
 import {
   app,
   BrowserWindow,
@@ -11,7 +21,13 @@ import {
 } from "electron";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  renameSync,
+} from "node:fs";
 import {
   WindowsMusicProvider,
   players,
@@ -32,6 +48,7 @@ import { SpotifyProvider } from "../providers/spotify";
 import { OverlayServer } from "../server/http";
 import {
   action,
+  itemSchema,
   urlFor,
   makeItem,
   type Action,
@@ -63,7 +80,7 @@ else {
 async function start() {
   const base = app.getPath("userData"),
     store = new Store(join(base, "studio.json")),
-    secret = join(base, "spotify.bin");
+    sounds = join(base, "sounds");
   let data = store.load(),
     online = false,
     error = "";
@@ -73,9 +90,9 @@ async function start() {
   );
   const live = () => (data.player ? windows.current : demo.current);
   let available: string[] = [];
-  const spotify = new SpotifyProvider(
-    () => data.clientId,
-    {
+  function vault(name: string): Vault {
+    const secret = join(base, name);
+    return {
       available: () =>
         safeStorage.isEncryptionAvailable() &&
         (process.platform !== "linux" ||
@@ -84,10 +101,25 @@ async function start() {
         existsSync(secret)
           ? safeStorage.decryptString(readFileSync(secret))
           : "",
-      write: (v) =>
-        writeFileSync(secret, safeStorage.encryptString(v), { mode: 0o600 }),
+      write: (v) => {
+        writeFileSync(secret + ".tmp", safeStorage.encryptString(v), {
+          mode: 0o600,
+          flush: true,
+        });
+        renameSync(secret + ".tmp", secret);
+      },
       remove: () => rmSync(secret, { force: true }),
-    },
+    };
+  }
+  const simulations = new Map<string, MockStreamEventProvider>();
+  const twitch = new TwitchProvider(
+    () => data.twitchClientId,
+    vault("twitch.bin"),
+    (url) => shell.openExternal(url),
+  );
+  const spotify = new SpotifyProvider(
+    () => data.clientId,
+    vault("spotify.bin"),
     (url) => shell.openExternal(url),
   );
   const meter = new RhythmMeter(
@@ -128,7 +160,10 @@ async function start() {
         ? "Spotify.exe"
         : "";
     meter.follow(
-      data.items.some((item) => item.enabled && item.config.equalizer)
+      data.items.some(
+        (item) =>
+          item.kind === "music" && item.enabled && item.config.equalizer,
+      )
         ? source
         : "",
     );
@@ -136,6 +171,8 @@ async function start() {
   function state(): Studio {
     return {
       ...data,
+      twitch: twitch.status,
+      sources: server.sources,
       status: { online, error, clients: server.count },
       demo: demo.current,
       live: live(),
@@ -158,6 +195,7 @@ async function start() {
       ui,
       notify,
       (q) => spotify.callback(q),
+      sounds,
     );
   }
   let server = createServer();
@@ -172,13 +210,26 @@ async function start() {
   } catch (err) {
     error = portError(err, data.port);
   }
+  twitch.start((event) => {
+    for (const item of data.items) {
+      if (
+        item.kind !== "activity" ||
+        !item.enabled ||
+        !item.config.events[event.type].enabled
+      )
+        continue;
+      const message = { type: "event", event } as const;
+      server.activity(item.id, message);
+      if (win?.isVisible()) win.webContents.send("activity", item.id, message);
+    }
+  }, notify);
   demo.start(() => {
-    server.publish();
+    server.publish(true);
     notify();
   });
   const changed = () => {
     syncMeter();
-    server.publish();
+    server.publish(true);
     notify();
   };
   if (data.player) windows.start(changed);
@@ -226,6 +277,8 @@ async function start() {
     meter.stop();
     windows.stop();
     spotify.stop();
+    twitch.stop();
+    simulations.forEach((provider) => provider.stop());
     tray?.destroy();
     void server.close();
   });
@@ -337,7 +390,7 @@ async function start() {
       if (cmd.source || !player) {
         if (player) windows.start(changed);
         else windows.stop();
-        server.publish();
+        server.publish(true);
       }
     } else if (cmd.type === "player") {
       if (
@@ -368,6 +421,56 @@ async function start() {
         await shell.openExternal(
           "https://open.spotify.com/track/" + spotify.current.trackId,
         );
+    } else if (cmd.type === "twitchConnect") {
+      save({ ...data, twitchClientId: cmd.clientId });
+      twitch.authorize();
+    } else if (cmd.type === "twitchBrowser") {
+      try {
+        if (cmd.page === "console")
+          await shell.openExternal(twitchDeveloperConsole);
+        else await twitch.openActivation();
+      } catch {
+        throw Error("Cannot open the system browser.");
+      }
+    } else if (cmd.type === "twitchDisconnect") {
+      twitch.disconnect();
+      save({ ...data, twitchClientId: "" });
+    } else if (cmd.type === "activityTest" || cmd.type === "activityControl") {
+      const item = data.items.find((i) => i.id === cmd.id);
+      if (item?.kind !== "activity") throw Error("Overlay no longer exists.");
+      if (cmd.type === "activityControl") {
+        if (cmd.op === "open") {
+          if (!online) throw Error("Server offline. Check Settings.");
+          await shell.openExternal(urlFor(data.port, item.id, item.kind));
+        } else {
+          if (cmd.op === "clear") simulations.get(item.id)?.cancel();
+          server.activity(item.id, { type: cmd.op });
+        }
+      } else {
+        if (!item.enabled || !server.sources[item.id])
+          throw Error("Waiting for OBS");
+        const comboType = eventTypes.find(
+          (key) =>
+            item.config.events[key].enabled && item.config.events[key].combo,
+        );
+        if (cmd.scenario === "combo" && (!item.config.combo || !comboType))
+          throw Error("Enable combos and select an event type.");
+        let simulation = simulations.get(item.id);
+        if (!simulation) {
+          simulation = new MockStreamEventProvider();
+          simulation.start(
+            (event) => server.activity(item.id, { type: "event", event }),
+            () => {},
+          );
+          simulations.set(item.id, simulation);
+        }
+        simulation.run(
+          cmd.scenario,
+          item.config.comboMin,
+          comboType,
+          item.config.minDonation,
+        );
+      }
     } else if (cmd.type !== "read") {
       const items = data.items.slice();
       if (cmd.type === "create") items.unshift(makeItem(cmd.name, cmd.kind));
@@ -381,7 +484,7 @@ async function start() {
             clipboard.writeText(urlFor(data.port, item.id, item.kind));
             return state();
           case "config":
-            items[idx] = { ...item, config: cmd.config };
+            items[idx] = itemSchema.parse({ ...item, config: cmd.config });
             break;
           case "rename":
             items[idx] = { ...item, name: cmd.name };
@@ -405,19 +508,36 @@ async function start() {
       }
       if (items.length > 100) throw Error("Maximum of 100 overlays reached.");
       save({ ...data, items });
-      server.publish();
+      for (const [id, simulation] of simulations) {
+        if (!items.some((i) => i.id === id && i.enabled)) {
+          simulation.stop();
+          simulations.delete(id);
+        }
+      }
+      server.publish(false, cmd.type === "create" ? undefined : cmd.id);
     }
     syncMeter();
     return state();
   }
   let queue = Promise.resolve();
-  ipcMain.handle("studio", (e, input: unknown) => {
+  function checkSender(e: Electron.IpcMainInvokeEvent) {
     if (
       e.sender !== win?.webContents ||
       e.senderFrame !== win.webContents.mainFrame ||
       e.senderFrame.url !== pathToFileURL(entry).href
     )
       throw Error("Invalid sender");
+  }
+  ipcMain.handle("importSound", (e) => {
+    checkSender(e);
+    return importSound(sounds);
+  });
+  ipcMain.handle("sound", (e, name: unknown) => {
+    checkSender(e);
+    return readFile(join(sounds, soundFile.parse(name)));
+  });
+  ipcMain.handle("studio", (e, input: unknown) => {
+    checkSender(e);
     const cmd = action.parse(input);
     const result = queue.then(() => handle(cmd));
     queue = result.then(

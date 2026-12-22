@@ -1,3 +1,4 @@
+import { soundFile, type ActivityMessage } from "../shared/activity";
 import express from "express";
 import { createServer } from "node:http";
 import { join, resolve } from "node:path";
@@ -20,6 +21,11 @@ export class OverlayServer {
   });
   private clients = new Map<WebSocket, string>();
   private host = "";
+  get sources() {
+    const counts: Record<string, number> = {};
+    for (const id of this.clients.values()) counts[id] = (counts[id] ?? 0) + 1;
+    return counts;
+  }
   get count() {
     return this.clients.size;
   }
@@ -29,6 +35,7 @@ export class OverlayServer {
     root: string,
     private update: () => void,
     callback: Callback = () => false,
+    sounds?: string,
   ) {
     const ui = resolve(root);
     this.web.disable("x-powered-by");
@@ -39,7 +46,7 @@ export class OverlayServer {
       }
       res.set({
         "Content-Security-Policy":
-          "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src ws://" +
+          "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' ws://" +
           this.host +
           "; frame-ancestors 'none'; base-uri 'self'; form-action 'none'",
         "X-Content-Type-Options": "nosniff",
@@ -68,6 +75,21 @@ export class OverlayServer {
     );
     this.web.get(/^\/(violet|solar|tides)\.webp$/, (req, res) => {
       res.sendFile(join(ui, req.params[0] + ".webp"));
+    });
+    this.web.get("/sounds/:id/:file", (req, res) => {
+      const item = data().items.find((i) => i.id === req.params.id);
+      const file = req.params.file;
+      if (
+        !sounds ||
+        item?.kind !== "activity" ||
+        !item.enabled ||
+        !soundFile.safeParse(file).success ||
+        !Object.values(item.config.events).some((rule) => rule.sound === file)
+      ) {
+        res.sendStatus(404);
+        return;
+      }
+      res.sendFile(join(sounds, file));
     });
     this.web.get("/overlay/:kind/:id", (req, res) => {
       if (
@@ -111,6 +133,11 @@ export class OverlayServer {
       client.close(4004);
       return;
     }
+    if (item.kind === "activity") {
+      const { kind, config, enabled } = item;
+      client.send(JSON.stringify({ kind, config, enabled, type: "snapshot" }));
+      return;
+    }
     const source = this.track();
     const track = forBroadcast(
       source,
@@ -140,6 +167,20 @@ export class OverlayServer {
     }
     client.send(JSON.stringify(result.data));
   }
+  activity(id: string, msg: ActivityMessage) {
+    if (
+      !this.data().items.some(
+        (i) => i.id === id && i.enabled && i.kind === "activity",
+      )
+    )
+      return;
+    const payload = JSON.stringify(msg);
+    for (const [client, key] of this.clients) {
+      if (key !== id || client.readyState !== WebSocket.OPEN) continue;
+      if (client.bufferedAmount > 1000000) client.terminate();
+      else client.send(payload);
+    }
+  }
   publishLevels(levels: number[]) {
     if (!this.clients.size) return;
     const track = this.track();
@@ -150,11 +191,19 @@ export class OverlayServer {
       if (client.readyState !== WebSocket.OPEN || client.bufferedAmount > 4096)
         continue;
       const item = items.find((item) => item.id === id);
-      if (item?.enabled && item.config.equalizer) client.send(message);
+      if (item?.enabled && item.kind === "music" && item.config.equalizer)
+        client.send(message);
     }
   }
-  publish() {
-    this.clients.forEach((id, c) => this.send(c, id));
+  publish(musicOnly = false, target?: string) {
+    this.clients.forEach((id, c) => {
+      if (target && target !== id) return;
+      if (
+        !musicOnly ||
+        this.data().items.find((i) => i.id === id)?.kind === "music"
+      )
+        this.send(c, id);
+    });
   }
   listen(port: number) {
     return new Promise<number>((ok, fail) => {
