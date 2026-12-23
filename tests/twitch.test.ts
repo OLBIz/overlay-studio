@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, it, expect, vi } from "vitest";
 import { EventEmitter } from "node:events";
 import { TwitchProvider, normalizeTwitch, scopes } from "../providers/twitch";
+import { chatScope, TwitchChatProvider } from "../providers/twitchChat";
 import type WebSocket from "ws";
 const client = "client12345678";
 function packet(type: string, event: object) {
@@ -330,3 +331,134 @@ it("reports a rejected client before opening a browser", async () => {
   });
   expect(open).not.toHaveBeenCalled();
 });
+
+it("shares the authorized socket, restores chat subscriptions and keeps old activity permissions valid", async () => {
+  const { provider, api, sockets, emit } = setup();
+  const chat = new TwitchChatProvider(provider);
+  const onChat = vi.fn();
+  chat.subscribe(onChat);
+  chat.connect();
+  provider.authorize();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(String(api.mock.calls[0][1]?.body)).toContain("user%3Aread%3Achat");
+  const withChat = { ...validate, scopes: [...scopes, chatScope] };
+  api
+    .mockResolvedValueOnce(response(access))
+    .mockResolvedValueOnce(response(withChat));
+  await vi.advanceTimersByTimeAsync(2100);
+  sockets[0].welcome();
+  await vi.advanceTimersByTimeAsync(0);
+  const requests = () =>
+    api.mock.calls
+      .filter(([url]) => url.endsWith("/subscriptions"))
+      .map(([, options]) => JSON.parse(String(options?.body)))
+      .filter((r) => r.type.startsWith("channel.chat."));
+  expect(requests()).toHaveLength(4);
+  expect(requests()[0]).toMatchObject({
+    condition: { user_id: "123", broadcaster_user_id: "123" },
+    transport: { session_id: "s" },
+    version: "1",
+  });
+  expect(chat.status).toBe("connected");
+  const payload = JSON.stringify(
+    packet("channel.chat.message", {
+      broadcaster_user_id: "123",
+      message_id: "message-1",
+      chatter_user_login: "sky",
+      chatter_user_id: "7",
+      message: { text: "Hello" },
+    }),
+  );
+  sockets[0].emit("message", payload);
+  sockets[0].emit("message", payload);
+  expect(onChat).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ type: "message" }),
+  );
+  expect(emit).not.toHaveBeenCalled();
+  api.mockResolvedValueOnce(response(withChat));
+  sockets[0].close();
+  await vi.advanceTimersByTimeAsync(1200);
+  sockets[1].welcome();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(requests()).toHaveLength(8);
+  expect(chat.status).toBe("connected");
+  sockets[1].close();
+  await vi.advanceTimersByTimeAsync(1200);
+  sockets[2].welcome();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(provider.status).toMatchObject({
+    connection: "connected",
+    chat: false,
+  });
+  expect(requests()).toHaveLength(8);
+  chat.disconnect();
+  provider.stop();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it.each(["rejected", "revoked"])(
+  "stops relaying Twitch chat when message deletion is %s",
+  async (scenario) => {
+    const { provider, api, sockets, emit } = setup();
+    const onChat = vi.fn();
+    provider.chat.subscribe(onChat);
+    provider.authorize();
+    await vi.advanceTimersByTimeAsync(1);
+    api
+      .mockResolvedValueOnce(response(access))
+      .mockResolvedValueOnce(
+        response({ ...validate, scopes: [...scopes, chatScope] }),
+      );
+    await vi.advanceTimersByTimeAsync(2100);
+    await vi.advanceTimersByTimeAsync(1);
+    if (scenario === "rejected") {
+      const request = api.getMockImplementation()!;
+      api.mockImplementation((url, options) =>
+        url.endsWith("/subscriptions") &&
+        JSON.parse(String(options?.body)).type === "channel.chat.message_delete"
+          ? Promise.resolve(response({}, 403))
+          : request(url, options),
+      );
+    }
+    const socket = sockets[0];
+    socket.welcome();
+    await vi.advanceTimersByTimeAsync(1);
+    if (scenario === "revoked") {
+      expect(provider.status.chat).toBe(true);
+      socket.emit(
+        "message",
+        JSON.stringify({
+          metadata: {
+            message_type: "revocation",
+            subscription_type: "channel.chat.message_delete",
+          },
+          payload: {},
+        }),
+      );
+      expect(onChat).toHaveBeenCalledExactlyOnceWith({ type: "clear" });
+      onChat.mockClear();
+    }
+    socket.emit(
+      "message",
+      JSON.stringify(
+        packet("channel.chat.message", {
+          broadcaster_user_id: "123",
+          message_id: "message-1",
+          chatter_user_login: "sky",
+          chatter_user_id: "7",
+          message: { text: "Hello" },
+        }),
+      ),
+    );
+    const follow = packet("channel.follow", { user_login: "sky" });
+    follow.metadata.message_id = "follow";
+    socket.emit("message", JSON.stringify(follow));
+    expect(onChat).not.toHaveBeenCalled();
+    expect(emit).toHaveBeenCalledOnce();
+    expect(provider.status).toMatchObject({
+      connection: "connected",
+      chat: false,
+    });
+    provider.stop();
+  },
+);

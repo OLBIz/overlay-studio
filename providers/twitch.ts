@@ -8,9 +8,18 @@ import {
   type TwitchStatus,
 } from "../shared/activity";
 import type { Vault } from "./spotify";
+import {
+  badgeImages,
+  chatScope,
+  chatTopics,
+  normalizeChat,
+} from "./twitchChat";
+import { ChatEvents } from "./chatProvider";
 
 const oauth = "https://id.twitch.tv/oauth2/";
 const endpoint = "wss://eventsub.wss.twitch.tv/ws";
+const isChatTopic = (type: string | undefined) =>
+  !!type?.startsWith("channel.chat.");
 export const scopes = [
   "moderator:read:followers",
   "channel:read:subscriptions",
@@ -104,7 +113,12 @@ export function normalizeTwitch(input: unknown): StreamEvent | undefined {
   return result.success ? result.data : undefined;
 }
 const envelope = z.object({
-  metadata: z.object({ message_type: z.string() }),
+  metadata: z.object({
+    message_type: z.string(),
+    message_id: z.string().optional(),
+    message_timestamp: z.string().optional(),
+    subscription_type: z.string().optional(),
+  }),
   payload: z.object({
     session: z
       .object({
@@ -122,6 +136,10 @@ export class TwitchProvider implements StreamEventProvider {
   readonly id = "twitch";
   status: TwitchStatus = { connection: "disconnected", message: "" };
   private emit?: (event: StreamEvent) => void;
+  readonly chat = new ChatEvents();
+  private badges = new Map<string, string>();
+  private chatRevoked = false;
+  private resetAt = 0;
   private notify?: () => void;
   private controller = new AbortController();
   private activationUrl?: string;
@@ -145,8 +163,10 @@ export class TwitchProvider implements StreamEventProvider {
     connection: TwitchStatus["connection"],
     message = "",
     code?: string,
+    chat = false,
   ) {
-    this.status = { connection, message, code, login: this.user?.login };
+    if (this.status.chat && !chat) this.chat.emit({ type: "clear" });
+    this.status = { connection, message, code, login: this.user?.login, chat };
     this.notify?.();
   }
   start(emit: (event: StreamEvent) => void, notify: () => void) {
@@ -181,6 +201,7 @@ export class TwitchProvider implements StreamEventProvider {
       moving = this.moving;
     this.socket = undefined;
     this.moving = undefined;
+    this.chatRevoked = false;
     current?.close();
     moving?.close();
   }
@@ -189,6 +210,7 @@ export class TwitchProvider implements StreamEventProvider {
     this.credentials = undefined;
     this.user = undefined;
     this.seen.clear();
+    this.badges.clear();
   }
   disconnect() {
     this.stop();
@@ -245,8 +267,9 @@ export class TwitchProvider implements StreamEventProvider {
       return;
     }
     this.vault.remove();
+    const requested = [...scopes, chatScope].join(" ");
     const response = await this.post(signal, "device", {
-      scopes: scopes.join(" "),
+      scopes: requested,
     });
     if (!response.ok && response.status < 500 && response.status !== 429) {
       throw new AuthorizationError(
@@ -278,7 +301,7 @@ export class TwitchProvider implements StreamEventProvider {
       try {
         const result = await this.post(signal, "token", {
           device_code: device.device_code,
-          scopes: scopes.join(" "),
+          scopes: requested,
           grant_type: "urn:ietf:params:oauth:grant-type:device_code",
         });
         const body = await result.json();
@@ -355,6 +378,9 @@ export class TwitchProvider implements StreamEventProvider {
       )
         throw new AuthorizationError("Check Twitch permissions and reconnect.");
       this.user = user;
+      if (this.status.chat && !user.scopes.includes(chatScope)) {
+        this.set("connected", "Reconnect Twitch to read chat.");
+      }
       clearTimeout(this.validation);
       this.validation = setTimeout(
         () => void this.verify(signal, user.expires_in <= 3600),
@@ -370,7 +396,10 @@ export class TwitchProvider implements StreamEventProvider {
   private retry() {
     this.reset();
     this.set("loading", "Connection failed. Retrying…");
-    const wait = Math.min(30000, 1000 * 2 ** Math.min(this.failures++, 5));
+    const wait = Math.max(
+      this.resetAt - Date.now(),
+      Math.min(30000, 1000 * 2 ** Math.min(this.failures++, 5)),
+    );
     this.timer = setTimeout(
       () => void this.verify(this.controller.signal),
       wait,
@@ -424,22 +453,40 @@ export class TwitchProvider implements StreamEventProvider {
           this.listen(session.reconnect_url, true);
         else this.retry();
       } else if (type === "revocation") {
+        if (isChatTopic(msg.data.metadata.subscription_type)) {
+          this.chatRevoked = true;
+          if (this.status.connection === "connected")
+            this.set("connected", "Reconnect Twitch to read chat.");
+          return;
+        }
         this.failed("Check Twitch permissions and reconnect.");
         this.vault.remove();
       } else if (type === "notification" || type === "session_keepalive") {
         if (!this.moving) arm();
         if (type === "notification") {
-          const event = normalizeTwitch(input);
+          const {
+            message_id: id,
+            message_timestamp,
+            subscription_type,
+          } = msg.data.metadata;
           if (
-            !event ||
-            this.seen.has(event.id) ||
-            Math.abs(Date.now() - event.timestamp) > 600000
+            !id ||
+            this.seen.has(id) ||
+            !message_timestamp ||
+            !(Math.abs(Date.now() - Date.parse(message_timestamp)) <= 600000)
           )
             return;
-          this.seen.add(event.id);
+          this.seen.add(id);
           if (this.seen.size > 10000)
             this.seen.delete(this.seen.values().next().value!);
-          this.emit?.(event);
+          if (isChatTopic(subscription_type)) {
+            if (!this.status.chat || !this.user) return;
+            const event = normalizeChat(input, this.user.user_id, this.badges);
+            if (event) this.chat.emit(event);
+          } else {
+            const event = normalizeTwitch(input);
+            if (event) this.emit?.(event);
+          }
         }
       }
     });
@@ -452,13 +499,19 @@ export class TwitchProvider implements StreamEventProvider {
       "Content-Type": "application/json",
     };
     try {
+      const readChat = this.user!.scopes.includes(chatScope);
+      const subscriptions = [
+        ...Object.keys(topics),
+        ...(readChat ? chatTopics : []),
+      ];
       const results = await Promise.all(
-        Object.keys(topics).map(async (type) => {
+        subscriptions.map(async (type) => {
           const condition =
             type === "channel.raid"
               ? { to_broadcaster_user_id: user }
               : {
                   broadcaster_user_id: user,
+                  ...(isChatTopic(type) ? { user_id: user } : {}),
                   ...(type === "channel.follow"
                     ? { moderator_user_id: user }
                     : {}),
@@ -478,6 +531,12 @@ export class TwitchProvider implements StreamEventProvider {
             },
           );
           await response.arrayBuffer();
+          if (response.status === 429) {
+            const reset =
+              Number(response.headers.get("ratelimit-reset")) * 1000;
+            if (Number.isFinite(reset))
+              this.resetAt = Math.max(this.resetAt, reset);
+          }
           if (response.status >= 500 || response.status === 429) throw Error();
           return response.status === 202 ? "" : type;
         }),
@@ -489,9 +548,36 @@ export class TwitchProvider implements StreamEventProvider {
         return;
       }
       this.failures = 0;
+      const chatReady =
+        readChat && !this.chatRevoked && !failed.some(isChatTopic);
+      if (chatReady && !this.badges.size) {
+        const base = "https://api.twitch.tv/helix/chat/badges";
+        void Promise.all(
+          [base + "/global", base + "?broadcaster_id=" + user].map(
+            async (url) => {
+              const response = await this.request(signal, url, { headers });
+              return response.ok
+                ? badgeImages(await response.json())
+                : new Map<string, string>();
+            },
+          ),
+        )
+          .then(([global, local]) => {
+            if (!signal.aborted) this.badges = new Map([...global, ...local]);
+          })
+          .catch(() => {
+            /* Role icons remain available offline. */
+          });
+      }
       this.set(
         "connected",
-        failed.length ? "Unavailable events · " + failed.join(", ") : "",
+        failed.length
+          ? "Unavailable events · " + failed.join(", ")
+          : this.chatRevoked
+            ? "Reconnect Twitch to read chat."
+            : "",
+        undefined,
+        chatReady,
       );
     } catch {
       if (!signal.aborted) this.retry();

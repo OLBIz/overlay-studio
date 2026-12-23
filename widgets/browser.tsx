@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from "react";
+import { chatSnapshot } from "../shared/chat";
+import type { z } from "zod";
 import {
   activityMessage,
   activityDefaults,
@@ -22,6 +24,7 @@ function BrowserSource() {
     return () => window.removeEventListener("resize", measure);
   }, []);
   const [activity, setActivity] = useState<ActivityConfig>();
+  const [chat, setChat] = useState<z.infer<typeof chatSnapshot>>();
   const [queue] = useState(() => new ActivityQueue(activityDefaults));
   const [frame, setFrame] = useState<Snapshot>();
   useEffect(() => {
@@ -37,6 +40,12 @@ function BrowserSource() {
       socket.onmessage = (e) => {
         try {
           const msg = JSON.parse(e.data);
+          if (location.pathname.startsWith("/overlay/chat/")) {
+            const next = chatSnapshot.parse(msg);
+            setChat(next.enabled ? next : undefined);
+            delay = 500;
+            return;
+          }
           if (location.pathname.startsWith("/overlay/activity/")) {
             if (msg.type === "snapshot") {
               const next = activitySnapshot.parse(msg);
@@ -64,6 +73,7 @@ function BrowserSource() {
         enabled = false;
         queue.clear();
         setActivity(undefined);
+        setChat(undefined);
         setFrame(undefined);
         if (!closed && e.code !== 4004) {
           timer = window.setTimeout(connect, delay);
@@ -79,6 +89,16 @@ function BrowserSource() {
       queue.clear();
     };
   }, [queue]);
+  if (chat) {
+    const View = renderers.chat;
+    const { config, frame } = chat;
+    const scale = Math.min(
+      config.scale,
+      viewport[0] / config.width,
+      viewport[1] / config.height,
+    );
+    return <View config={{ ...config, scale }} frame={frame} />;
+  }
   if (activity)
     return (
       <ActivitySource config={activity} queue={queue} viewport={viewport} />

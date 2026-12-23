@@ -23,7 +23,12 @@ export function Preview({
   const { width } = item.config;
   const scale =
     item.kind === "music" && item.config.fitSource ? 1 : item.config.scale;
-  const height = item.kind === "activity" ? item.config.height : 96;
+  const height =
+    item.kind === "music"
+      ? 96
+      : item.kind === "chat" && mini
+        ? 198
+        : item.config.height;
   useLayoutEffect(() => {
     const el = ref.current!;
     function measure() {
@@ -41,6 +46,7 @@ export function Preview({
     return () => observer.disconnect();
   }, [width, height, scale, mini]);
   const Music = widgets.music.preview,
+    Chat = widgets.chat.preview,
     Activity = widgets.activity.preview;
   return (
     <div ref={ref} className={"stage " + (grid ? "grid-bg" : "")}>
@@ -48,7 +54,7 @@ export function Preview({
         <div className="badge">
           <i className="dot" />
           {t(
-            item.kind === "activity"
+            item.kind !== "music"
               ? "Demo preview"
               : ["windows-private", "spotify"].includes(track.providerId)
                 ? "Private preview"
@@ -81,7 +87,13 @@ export function Preview({
         </div>
       )}
       <div className="stage-fit" style={{ transform: "scale(" + fit + ")" }}>
-        {item.kind === "activity" ? (
+        {item.kind === "chat" ? (
+          <Chat
+            key={item.id}
+            mini={mini}
+            config={mini ? { ...item.config, height } : item.config}
+          />
+        ) : item.kind === "activity" ? (
           <Activity key={item.id} config={item.config} />
         ) : (
           <Music track={track} config={{ ...item.config, scale }} />

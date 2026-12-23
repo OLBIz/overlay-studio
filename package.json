@@ -1,7 +1,7 @@
 {
   "name": "overlay-studio",
   "productName": "Overlay Studio",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "description": "A local workspace for animated OBS overlays",
   "author": "Overlay Studio",
   "private": true,
@@ -14,11 +14,12 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "smoke:activity": "node tests/activity-smoke.mjs",
+    "smoke:chat": "node tests/chat-smoke.mjs",
     "smoke": "node tests/smoke.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "dist": "npm run build && electron-builder --win nsis --x64 --publish never && node scripts/finish.mjs",
-    "smoke:dist": "node tests/smoke.mjs \"./dist/package/win-unpacked/Overlay Studio.exe\" && node tests/activity-smoke.mjs \"./dist/package/win-unpacked/Overlay Studio.exe\""
+    "smoke:dist": "node tests/smoke.mjs \"./dist/package/win-unpacked/Overlay Studio.exe\" && node tests/activity-smoke.mjs \"./dist/package/win-unpacked/Overlay Studio.exe\" && node tests/chat-smoke.mjs \"./dist/package/win-unpacked/Overlay Studio.exe\""
   },
   "build": {
     "appId": "studio.overlay.desktop",

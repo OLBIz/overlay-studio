@@ -7,6 +7,8 @@ import {
 } from "../shared/activity";
 import { MockStreamEventProvider } from "../providers/mockActivity";
 import { TwitchProvider } from "../providers/twitch";
+import { TwitchChatProvider } from "../providers/twitchChat";
+import { ChatSessions } from "./chat";
 import type { Vault } from "../providers/spotify";
 import {
   app,
@@ -188,6 +190,16 @@ async function start() {
   function notify() {
     if (win && !win.isDestroyed()) win.webContents.send("state", state());
   }
+  let previewChat: string | undefined;
+  const chats = new ChatSessions(
+    new TwitchChatProvider(twitch),
+    (id, frame) => {
+      if (previewChat === id && win && !win.isDestroyed())
+        win.webContents.send("chat", id, frame);
+      server.publish(false, id);
+    },
+  );
+  chats.sync(data.items);
   function createServer() {
     return new OverlayServer(
       () => data,
@@ -196,6 +208,7 @@ async function start() {
       notify,
       (q) => spotify.callback(q),
       sounds,
+      chats.snapshot,
     );
   }
   let server = createServer();
@@ -278,6 +291,7 @@ async function start() {
     windows.stop();
     spotify.stop();
     twitch.stop();
+    chats.dispose();
     simulations.forEach((provider) => provider.stop());
     tray?.destroy();
     void server.close();
@@ -435,6 +449,26 @@ async function start() {
     } else if (cmd.type === "twitchDisconnect") {
       twitch.disconnect();
       save({ ...data, twitchClientId: "" });
+    } else if (
+      cmd.type === "chatControl" ||
+      cmd.type === "chatTest" ||
+      cmd.type === "chatPin"
+    ) {
+      const item = data.items.find((i) => i.id === cmd.id);
+      if (item?.kind !== "chat") throw Error("Overlay no longer exists.");
+      if (cmd.type === "chatControl" && cmd.op === "sync") {
+        previewChat = item.id;
+        win?.webContents.send("chat", item.id, chats.snapshot(item.id));
+      } else if (cmd.type === "chatControl" && cmd.op === "unsubscribe") {
+        if (previewChat === item.id) previewChat = undefined;
+      } else if (cmd.type === "chatControl" && cmd.op === "open") {
+        if (!online) throw Error("Server offline. Check Settings.");
+        await shell.openExternal(urlFor(data.port, item.id, item.kind));
+      } else {
+        if (cmd.type === "chatTest" && !server.sources[item.id])
+          throw Error("Waiting for OBS");
+        chats.handle(cmd, data.language === "ru");
+      }
     } else if (cmd.type === "activityTest" || cmd.type === "activityControl") {
       const item = data.items.find((i) => i.id === cmd.id);
       if (item?.kind !== "activity") throw Error("Overlay no longer exists.");
@@ -508,6 +542,7 @@ async function start() {
       }
       if (items.length > 100) throw Error("Maximum of 100 overlays reached.");
       save({ ...data, items });
+      chats.sync(items);
       for (const [id, simulation] of simulations) {
         if (!items.some((i) => i.id === id && i.enabled)) {
           simulation.stop();

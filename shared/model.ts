@@ -7,6 +7,12 @@ import {
   type ActivityMessage,
 } from "./activity";
 import { serviceKeys, boundService } from "./services";
+import {
+  chatDefinition,
+  chatSchema,
+  chatScenarios,
+  type ChatFrame,
+} from "./chat";
 import { z } from "zod";
 import {
   definition,
@@ -26,6 +32,12 @@ const common = { id, name, enabled: z.boolean() };
 export const itemSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     ...common,
+    kind: z.literal("chat"),
+    version: z.literal(chatDefinition.version),
+    config: chatSchema,
+  }),
+  z.strictObject({
+    ...common,
     kind: z.literal("music"),
     version: z.literal(definition.version),
     config: configSchema,
@@ -38,13 +50,22 @@ export const itemSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 export type Item = z.infer<typeof itemSchema>;
+export type ChatItem = Extract<Item, { kind: "chat" }>;
 export type MusicItem = Extract<Item, { kind: "music" }>;
 export type ActivityItem = Extract<Item, { kind: "activity" }>;
+export function makeItem(name: string, kind: "chat"): ChatItem;
 export function makeItem(name: string, kind: "activity"): ActivityItem;
 export function makeItem(name: string, kind?: "music"): MusicItem;
 export function makeItem(name: string, kind: Kind): Item;
 export function makeItem(name: string, kind: Kind = "music"): Item {
   const base = { id: crypto.randomUUID(), name, enabled: true };
+  if (kind === "chat")
+    return {
+      ...base,
+      kind,
+      version: chatDefinition.version,
+      config: structuredClone(chatDefinition.defaults),
+    };
   if (kind === "activity")
     return {
       ...base,
@@ -62,6 +83,26 @@ export function makeItem(name: string, kind: Kind = "music"): Item {
 const language = z.enum(["en", "ru"]),
   theme = z.enum(["dark", "light"]);
 const service = z.enum(serviceKeys);
+// Fill absent v1 chat options only when loading profiles. IPC still requires a complete config.
+const storedItem = z.preprocess((value) => {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    !("kind" in value) ||
+    value.kind !== "chat"
+  )
+    return value;
+  if (
+    !("version" in value) ||
+    value.version !== chatDefinition.version ||
+    !("config" in value) ||
+    !value.config ||
+    typeof value.config !== "object" ||
+    Array.isArray(value.config)
+  )
+    return value;
+  return { ...value, config: { ...chatDefinition.defaults, ...value.config } };
+}, itemSchema);
 const appId = z
   .string()
   .min(1)
@@ -70,7 +111,7 @@ const appId = z
 export const dataSchema = z
   .object({
     version: z.literal(1),
-    items: z.array(itemSchema).max(100),
+    items: z.array(storedItem).max(100),
     port,
     tray: z.boolean(),
     startup: z.boolean(),
@@ -181,6 +222,22 @@ export const activitySnapshot = z.strictObject({
 });
 export type Snapshot = z.infer<typeof snapshotSchema>;
 export const action = z.discriminatedUnion("type", [
+  z.strictObject({
+    type: z.literal("chatTest"),
+    id,
+    scenario: z.enum(chatScenarios).exclude(["Load test"]),
+    text: z.string().max(500),
+  }),
+  z.strictObject({
+    type: z.literal("chatPin"),
+    id,
+    messageId: z.string().min(1).max(128).nullable(),
+  }),
+  z.strictObject({
+    type: z.literal("chatControl"),
+    id,
+    op: z.enum(["open", "clear", "sync", "unsubscribe", "deleteTest"]),
+  }),
   z.object({
     type: z.literal("window"),
     op: z.enum(["minimize", "maximize", "close"]),
@@ -255,6 +312,7 @@ export type Studio = Data & {
   warning: string;
 };
 export type Bridge = {
+  chat: (fn: (id: string, frame: ChatFrame) => void) => () => void;
   activity: (fn: (id: string, message: ActivityMessage) => void) => () => void;
   importSound: () => Promise<string | undefined>;
   sound: (file: string) => Promise<Uint8Array>;

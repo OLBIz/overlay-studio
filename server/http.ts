@@ -1,4 +1,6 @@
 import { soundFile, type ActivityMessage } from "../shared/activity";
+import type { ChatFrame } from "../shared/chat";
+import { emptyChat } from "../shared/chatFeed";
 import express from "express";
 import { createServer } from "node:http";
 import { join, resolve } from "node:path";
@@ -36,6 +38,7 @@ export class OverlayServer {
     private update: () => void,
     callback: Callback = () => false,
     sounds?: string,
+    private chatFrame: (id: string) => ChatFrame = emptyChat,
   ) {
     const ui = resolve(root);
     this.web.disable("x-powered-by");
@@ -46,7 +49,7 @@ export class OverlayServer {
       }
       res.set({
         "Content-Security-Policy":
-          "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' ws://" +
+          "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://static-cdn.jtvnw.net; connect-src 'self' ws://" +
           this.host +
           "; frame-ancestors 'none'; base-uri 'self'; form-action 'none'",
         "X-Content-Type-Options": "nosniff",
@@ -131,6 +134,24 @@ export class OverlayServer {
     const item = this.data().items.find((x) => x.id === id);
     if (!item) {
       client.close(4004);
+      return;
+    }
+    if (item.kind === "chat") {
+      if (client.bufferedAmount > 1000000) {
+        client.terminate();
+        return;
+      }
+      const { kind, enabled } = item;
+      const config = { ...item.config, blocked: "", ignored: "" };
+      client.send(
+        JSON.stringify({
+          kind,
+          enabled,
+          config,
+          type: "snapshot",
+          frame: enabled ? this.chatFrame(id) : emptyChat(),
+        }),
+      );
       return;
     }
     if (item.kind === "activity") {

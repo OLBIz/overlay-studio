@@ -83,12 +83,22 @@ function Summary({ item, player }: { item: Item; player: string }) {
   return (
     <div className="summary">
       <span className="symbol">
-        {item.kind === "activity" ? <BellRing /> : <AudioLines />}
+        {item.kind === "chat" ? (
+          <MessageSquare />
+        ) : item.kind === "activity" ? (
+          <BellRing />
+        ) : (
+          <AudioLines />
+        )}
       </span>
       <div className="truncate">
         <h3 className="truncate">{item.name}</h3>
         <p>
-          {item.kind === "activity" ? t("Alerts") : t(sourceName(player))}{" "}
+          {item.kind === "chat"
+            ? t("Chat")
+            : item.kind === "activity"
+              ? t("Alerts")
+              : t(sourceName(player))}{" "}
           <span>·</span> {t(item.config.preset)}
         </p>
       </div>
@@ -254,12 +264,6 @@ export function Overlays({ studio: s }: { studio: Studio }) {
 }
 const future = [
   {
-    name: "Chat Box",
-    category: "Social",
-    description: "Display incoming chat messages.",
-    icon: MessageSquare,
-  },
-  {
     name: "Countdown",
     category: "Tools",
     description: "Count down to your next scene.",
@@ -280,7 +284,7 @@ export function Library({ studio: s }: { studio: Studio }) {
     );
   const matches = (w: { category: string; name: string }) =>
     (category === "All" || category === w.category) &&
-    (w.name + " " + t(w.name))
+    (w.name + " " + t(w.name) + " " + t(w.category))
       .toLowerCase()
       .includes(search.trim().toLowerCase());
   const available = Object.values(widgets).filter(matches),
@@ -329,11 +333,17 @@ export function Library({ studio: s }: { studio: Studio }) {
             <footer>
               <div>
                 <h3 className="flex items-center gap-2">
-                  {w.id === "activity" ? <BellRing /> : <AudioLines />}
+                  {w.id === "chat" ? (
+                    <MessageSquare />
+                  ) : w.id === "activity" ? (
+                    <BellRing />
+                  ) : (
+                    <AudioLines />
+                  )}
                   {w.name}
                 </h3>
                 <p>{t(w.description)}</p>
-                {w.id === "activity" && (
+                {w.id !== "music" && (
                   <small className="activity-providers">
                     Twitch · {t("Demo")}
                   </small>
@@ -392,7 +402,7 @@ function TwitchConnection({ studio: s }: { studio: Studio }) {
         <>
           <p>
             {t(
-              "Connect your channel to receive follows, subscriptions, gifts, raids and Bits in Stream Activity. Demo events work offline.",
+              "Connect Twitch to show your chat and stream events. Demo mode works offline.",
             )}
           </p>
           <label className="stack">
@@ -455,6 +465,16 @@ function TwitchConnection({ studio: s }: { studio: Studio }) {
             onClick={() => send({ type: "twitchBrowser", page: "console" })}
           >
             {t("Get Client ID")} <ArrowUpRight />
+          </button>
+        )}
+        {linked && !s.twitch.chat && (
+          <button
+            className="btn primary"
+            onClick={() =>
+              send({ type: "twitchConnect", clientId: s.twitchClientId })
+            }
+          >
+            {t("Reconnect Twitch to read chat.")}
           </button>
         )}
         {s.twitchClientId && (

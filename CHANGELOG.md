@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0
+
+- Add Stream Chat with Bubble, Glass, Minimal and Terminal presets, offline previews and transparent OBS output.
+- Group consecutive messages, collect reactions from distinct viewers and pin a message locally in Spotlight.
+- Share Twitch authorization with Stream Activity, read native emotes and badges, and apply moderation events to all chat views.
+- Stop relaying live chat if Twitch moderation events become unavailable, and make test deletion target messages still shown after Hype ends.
+
 ## 1.5.1
 
 - Add direct access to Twitch Developer Console and a manual activation option when opening the browser fails.

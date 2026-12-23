@@ -241,6 +241,7 @@ export const twitchClientIdSchema = z
 export const twitchActivationPage = "https://www.twitch.tv/activate";
 export const twitchDeveloperConsole = "https://dev.twitch.tv/console/apps";
 export type TwitchStatus = {
+  chat?: boolean;
   connection: "connected" | "disconnected" | "loading" | "error";
   message: string;
   login?: string;
