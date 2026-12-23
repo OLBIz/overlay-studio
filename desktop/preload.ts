@@ -1,6 +1,13 @@
 import { contextBridge, ipcRenderer } from "electron";
 import type { Bridge, Studio } from "../shared/model";
 const api: Bridge = {
+  clock: (id, cmd) => ipcRenderer.invoke("clock", id, cmd),
+  obs: (id, req) => ipcRenderer.invoke("obs", id, req),
+  cue: (fn) => {
+    const listener = (_: unknown, cue: Parameters<typeof fn>[0]) => fn(cue);
+    ipcRenderer.on("cue", listener);
+    return () => ipcRenderer.off("cue", listener);
+  },
   chat: (fn) => {
     const listener = (_: unknown, ...args: Parameters<typeof fn>) =>
       fn(...args);

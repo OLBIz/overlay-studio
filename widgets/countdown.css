@@ -1,0 +1,269 @@
+.cd-root,
+.cd-root * {
+  box-sizing: border-box;
+  line-height: 1.1;
+}
+.cd-root {
+  transform-origin: top left;
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  isolation: isolate;
+  text-align: center;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  animation: cd-in var(--cd-enter) ease-out;
+}
+.cd-panel,
+.cd-stack,
+.cd-music,
+.cd-icon,
+.cd-light,
+.cd-cards,
+.cd-card,
+.cd-turn span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cd-panel {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+}
+.cd-stack {
+  flex-direction: column;
+  white-space: nowrap;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+.cd-clock {
+  font-weight: 270;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+}
+.cd-clock > span {
+  display: block;
+}
+.cd-title,
+.cd-sub,
+.cd-finish,
+.cd-orbit,
+.cd-light,
+.cd-icon,
+.cd-pause {
+  color: var(--cd-accent);
+  transition: color var(--cd-speed);
+}
+.cd-title,
+.cd-sub,
+.cd-finish {
+  white-space: pre;
+  text-align: center;
+}
+.cd-title {
+  letter-spacing: 0.22em;
+  font-weight: 650;
+}
+.cd-sub {
+  color: var(--cd-dim);
+  letter-spacing: 0.15em;
+  font-weight: 540;
+}
+.cd-finish {
+  letter-spacing: 0.05em;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.cd-track {
+  background: color-mix(in srgb, var(--cd-dim) 24%, transparent);
+  width: 63%;
+  overflow: hidden;
+  border-radius: 20px;
+  margin-block: 0;
+}
+.cd-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: var(--cd-accent);
+  transition: background-color var(--cd-speed);
+}
+.cd-orbit {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: currentColor;
+}
+.cd-halo {
+  opacity: 0.55;
+  animation: cd-spin 65s linear infinite;
+  transform-origin: 50% 50%;
+}
+.cd-icon,
+.cd-light,
+.cd-pause {
+  position: absolute;
+}
+.cd-icon {
+  left: 6.5%;
+}
+.cd-light {
+  right: 7%;
+}
+.cd-pause {
+  right: 5%;
+  top: 10%;
+}
+.cd-icon svg.lucide {
+  width: 24px;
+  height: 24px;
+}
+.cd-light i {
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 15px currentColor;
+}
+.cd-root[data-preset="Island"] .cd-track {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  margin: 0;
+}
+.cd-root[data-preset="Island"] .cd-clock,
+.cd-root[data-preset="Orbit"] .cd-clock {
+  font-weight: 460;
+}
+.cd-cards {
+  font-weight: 540;
+  gap: 0.07em;
+  letter-spacing: 0;
+  perspective: 600px;
+}
+.cd-card,
+.cd-turn span {
+  border-radius: 0.1em;
+  background: linear-gradient(#292935, #1e1e28);
+  box-shadow:
+    inset 0 1px 0 #ffffff25,
+    0 5px 16px #0002;
+}
+.cd-card {
+  position: relative;
+  width: 0.74em;
+  height: 1.17em;
+}
+.cd-card:after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1.5px;
+  background: #090911a8;
+}
+.cd-turn,
+.cd-turn span {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+.cd-turn {
+  transform-style: preserve-3d;
+  animation: cd-flip ease-in-out both;
+}
+.cd-turn span + span {
+  transform: rotateX(180deg);
+}
+.cd-song {
+  display: flex;
+  gap: 0.55em;
+  align-items: center;
+  text-align: left;
+  animation: cd-in 0.32s ease-out;
+  line-height: 1.25;
+  font-weight: 550;
+  min-width: 0;
+}
+.cd-music {
+  max-width: 95%;
+  align-self: center;
+  flex: none;
+  min-width: 0;
+}
+.cd-song img {
+  width: 2.1em;
+  height: 2.1em;
+  border-radius: 0.42em;
+  object-fit: cover;
+}
+.cd-song span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.cd-song em {
+  font-style: normal;
+  color: var(--cd-dim);
+}
+.cd-tick {
+  animation: cd-tick 0.23s ease-out;
+}
+.cd-root[data-phase="final"] .cd-tick {
+  animation: cd-final 0.32s ease-out;
+}
+.cd-root[data-phase="attention"][data-status="running"] .cd-title {
+  animation: cd-pulse 1.8s ease-in-out infinite alternate;
+}
+.cd-root[data-reduced="true"] * {
+  animation: none !important;
+  transition: none !important;
+}
+.cd-root:not([data-status="running"]) .cd-halo {
+  animation-play-state: paused;
+}
+@keyframes cd-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes cd-flip {
+  from {
+    transform: rotateX(0);
+  }
+  to {
+    transform: rotateX(-180deg);
+  }
+}
+@keyframes cd-tick {
+  from {
+    opacity: 0.8;
+    transform: translateY(0.018em);
+  }
+}
+@keyframes cd-final {
+  from {
+    opacity: 0.55;
+    transform: translateY(0.06em);
+  }
+}
+@keyframes cd-pulse {
+  to {
+    opacity: calc(1 - var(--cd-strength) * 0.8);
+  }
+}
+@keyframes cd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

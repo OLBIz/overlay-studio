@@ -1,0 +1,88 @@
+.timer-workspace .cd-stage {
+  border: 1px solid var(--line);
+  min-height: 240px;
+}
+.cd-controls .event-buttons {
+  margin-top: 11px;
+}
+.cd-controls .field {
+  width: 80px;
+  height: 32px;
+}
+.cd-controls small {
+  font-variant-numeric: tabular-nums;
+}
+.cd-controls p {
+  margin-block: 5px;
+  font-size: 12px;
+}
+.timer-workspace .link {
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.cd-confirm {
+  color: var(--ink);
+  font-size: 12px;
+}
+.cd-settings .section-fields p {
+  font-size: 12px;
+  line-height: 1.55;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.cd-settings .field {
+  font-size: 12px;
+  padding: 7px 9px;
+  min-width: 0;
+}
+.cd-obs > .field {
+  width: 100%;
+  margin: 7px 0;
+}
+.cd-obs .chat-row .field:last-child {
+  flex: 0 0 76px;
+  min-width: 60px;
+}
+.cd-settings .prop b {
+  font-size: 12px;
+  text-align: right;
+}
+.cd-settings .prop .studio-control {
+  width: 150px;
+  max-width: 65%;
+}
+.cd-settings .event-buttons .btn {
+  font-size: 11.5px;
+  padding: 0 8px;
+}
+.cd-settings .activity-presets button {
+  height: 40px;
+}
+.cd-settings .activity-presets svg {
+  width: 15px;
+  height: 15px;
+}
+.cd-settings .section-toggle {
+  font-size: 12.5px;
+}
+.cd-controls .chat-row small {
+  flex: none;
+  margin: 0 0 0 auto;
+}
+.cd-controls .event-buttons {
+  flex-wrap: wrap;
+}
+.cd-controls .btn {
+  font-size: 12px;
+}
+.studio-popup.options {
+  max-height: min(350px, 60vh);
+  overflow: auto;
+  max-width: min(360px, 85vw);
+  overflow-wrap: anywhere;
+}
+.cd-controls p {
+  overflow-wrap: anywhere;
+}

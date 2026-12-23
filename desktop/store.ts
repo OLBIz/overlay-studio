@@ -18,11 +18,14 @@ export class Store {
     return data;
   }
   save(data: Data) {
-    const tmp = this.file + ".tmp";
-    writeFileSync(tmp, JSON.stringify(dataSchema.parse(data), null, 2), {
-      mode: 0o600,
-      flush: true,
-    });
-    renameSync(tmp, this.file);
+    atomicWrite(this.file, dataSchema.parse(data));
   }
+}
+export function atomicWrite(file: string, data: unknown) {
+  const tmp = file + ".tmp";
+  writeFileSync(tmp, JSON.stringify(data, null, 2), {
+    mode: 0o600,
+    flush: true,
+  });
+  renameSync(tmp, file);
 }

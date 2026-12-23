@@ -1,3 +1,7 @@
+import { z } from "zod";
+import { Timers } from "./timers";
+import { labels, commandSchema, obsRequest } from "../shared/countdown";
+import { powerMonitor } from "electron";
 import { readFile } from "node:fs/promises";
 import { importSound } from "./sounds";
 import {
@@ -200,6 +204,14 @@ async function start() {
     },
   );
   chats.sync(data.items);
+  const timers = new Timers(
+    base,
+    (id) => server.publish(false, id),
+    (cue) => {
+      if (win && !win.isDestroyed()) win.webContents.send("cue", cue);
+    },
+  );
+  const obsVault = vault("obs.bin");
   function createServer() {
     return new OverlayServer(
       () => data,
@@ -209,9 +221,13 @@ async function start() {
       (q) => spotify.callback(q),
       sounds,
       chats.snapshot,
+      timers.frame,
     );
   }
   let server = createServer();
+  timers.sync(data.items);
+  powerMonitor.on("suspend", () => timers.checkpoint());
+  powerMonitor.on("resume", () => timers.checkpoint());
   function portError(err: unknown, port: number) {
     return (err as NodeJS.ErrnoException).code === "EADDRINUSE"
       ? "Port " + port + " is in use. Choose another port in Settings."
@@ -291,6 +307,7 @@ async function start() {
     windows.stop();
     spotify.stop();
     twitch.stop();
+    timers.dispose();
     chats.dispose();
     simulations.forEach((provider) => provider.stop());
     tray?.destroy();
@@ -371,6 +388,7 @@ async function start() {
       }
     } else if (cmd.type === "language") {
       save({ ...data, language: cmd.language });
+      server.publish();
       syncTray();
     } else if (cmd.type === "theme") {
       save({ ...data, theme: cmd.theme });
@@ -505,10 +523,23 @@ async function start() {
           item.config.minDonation,
         );
       }
+    } else if (cmd.type === "clockOpen") {
+      const item = data.items.find(
+        (i) => i.kind === "countdown" && i.id === cmd.id,
+      );
+      if (!item || !online) throw Error("Server offline. Check Settings.");
+      await shell.openExternal(urlFor(data.port, item.id, item.kind));
     } else if (cmd.type !== "read") {
       const items = data.items.slice();
-      if (cmd.type === "create") items.unshift(makeItem(cmd.name, cmd.kind));
-      else {
+      if (cmd.type === "create") {
+        const created = makeItem(cmd.name, cmd.kind);
+        if (created.kind === "countdown")
+          Object.assign(
+            created.config,
+            labels(created.config.mode, data.language === "ru"),
+          );
+        items.unshift(created);
+      } else {
         const idx = items.findIndex((i) => i.id === cmd.id),
           item = items[idx];
         if (!item) throw Error("Overlay no longer exists.");
@@ -529,19 +560,25 @@ async function start() {
           case "delete":
             items.splice(idx, 1);
             break;
-          case "duplicate":
+          case "duplicate": {
+            const duplicate = structuredClone(item);
+            if (duplicate.kind === "countdown")
+              duplicate.config.obs.enabled = false;
             items.unshift({
-              ...item,
+              ...duplicate,
               name:
                 item.name.slice(0, 47) +
                 (data.language === "ru" ? " копия" : " copy"),
               id: crypto.randomUUID(),
             });
             break;
+          }
         }
       }
       if (items.length > 100) throw Error("Maximum of 100 overlays reached.");
+      timers.validate(items);
       save({ ...data, items });
+      timers.sync(items);
       chats.sync(items);
       for (const [id, simulation] of simulations) {
         if (!items.some((i) => i.id === id && i.enabled)) {
@@ -563,6 +600,61 @@ async function start() {
     )
       throw Error("Invalid sender");
   }
+  ipcMain.handle("clock", (e, id: unknown, input: unknown) => {
+    checkSender(e);
+    return timers.request(
+      z.uuid().parse(id),
+      input === undefined ? undefined : commandSchema.parse(input),
+    );
+  });
+  const tests = new Set<string>();
+  ipcMain.handle("obs", async (e, key: unknown, input: unknown) => {
+    checkSender(e);
+    const id = z.uuid().parse(key),
+      item = data.items.find((i) => i.id === id);
+    if (item?.kind !== "countdown") throw Error("Overlay no longer exists.");
+    const req = obsRequest.parse(input),
+      obs = timers.obs;
+    if (req.op === "disconnect") obs.disconnect();
+    if (req.op === "connect") {
+      const endpoint = req.endpoint;
+      const same =
+        endpoint.host === data.obsEndpoint.host &&
+        endpoint.port === data.obsEndpoint.port;
+      if (
+        !same &&
+        data.items.some((i) => i.kind === "countdown" && i.config.obs.enabled)
+      )
+        throw Error("Disable transitions before changing server.");
+      const password = req.password ?? (same ? obsVault.read() : "");
+      if (password && !obsVault.available())
+        throw Error("Secure storage unavailable");
+      const status = await obs.connect(endpoint, password);
+      if (status.connected) {
+        if (password) obsVault.write(password);
+        else obsVault.remove();
+        save({ ...data, obsEndpoint: endpoint });
+        notify();
+      }
+    }
+    if (req.op === "refresh") await obs.refresh();
+    if (req.op === "test") {
+      if (tests.has(req.commandId)) throw Error("Check Program in OBS");
+      if (JSON.stringify(req.target) !== JSON.stringify(item.config.obs.target))
+        throw Error("Target unavailable");
+      tests.add(req.commandId);
+      const result = await obs.transition(req.target, null, () =>
+        data.items.some(
+          (i) =>
+            i.id === id &&
+            i.kind === "countdown" &&
+            JSON.stringify(i.config.obs.target) === JSON.stringify(req.target),
+        ),
+      );
+      if (result.status !== "succeeded") throw Error(result.reason);
+    }
+    return obs.status;
+  });
   ipcMain.handle("importSound", (e) => {
     checkSender(e);
     return importSound(sounds);

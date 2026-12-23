@@ -1,4 +1,16 @@
 import {
+  frameSchema,
+  countdownDefinition,
+  countdownSchema,
+  obsEndpoint,
+  localOBS,
+  type ClockReply,
+  type ClockCommand,
+  type obsRequest,
+  type ObsStatus,
+  type Cue,
+} from "./countdown";
+import {
   activitySchema,
   twitchClientIdSchema,
   activityDefinition,
@@ -32,6 +44,12 @@ const common = { id, name, enabled: z.boolean() };
 export const itemSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     ...common,
+    kind: z.literal("countdown"),
+    version: z.literal(1),
+    config: countdownSchema,
+  }),
+  z.strictObject({
+    ...common,
     kind: z.literal("chat"),
     version: z.literal(chatDefinition.version),
     config: chatSchema,
@@ -50,15 +68,24 @@ export const itemSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 export type Item = z.infer<typeof itemSchema>;
+export type CountdownItem = Extract<Item, { kind: "countdown" }>;
 export type ChatItem = Extract<Item, { kind: "chat" }>;
 export type MusicItem = Extract<Item, { kind: "music" }>;
 export type ActivityItem = Extract<Item, { kind: "activity" }>;
+export function makeItem(name: string, kind: "countdown"): CountdownItem;
 export function makeItem(name: string, kind: "chat"): ChatItem;
 export function makeItem(name: string, kind: "activity"): ActivityItem;
 export function makeItem(name: string, kind?: "music"): MusicItem;
 export function makeItem(name: string, kind: Kind): Item;
 export function makeItem(name: string, kind: Kind = "music"): Item {
   const base = { id: crypto.randomUUID(), name, enabled: true };
+  if (kind === "countdown")
+    return {
+      ...base,
+      kind,
+      version: 1,
+      config: structuredClone(countdownDefinition.defaults),
+    };
   if (kind === "chat")
     return {
       ...base,
@@ -86,6 +113,21 @@ const service = z.enum(serviceKeys);
 // Fill absent v1 chat options only when loading profiles. IPC still requires a complete config.
 const storedItem = z.preprocess((value) => {
   if (
+    value &&
+    typeof value === "object" &&
+    "kind" in value &&
+    value.kind === "countdown" &&
+    "version" in value &&
+    value.version === 1 &&
+    "config" in value &&
+    value.config &&
+    typeof value.config === "object"
+  ) {
+    const defaults = countdownDefinition.defaults;
+    const result = countdownSchema.safeParse({ ...defaults, ...value.config });
+    return { ...value, config: result.success ? result.data : defaults };
+  }
+  if (
     !value ||
     typeof value !== "object" ||
     !("kind" in value) ||
@@ -111,6 +153,7 @@ const appId = z
 export const dataSchema = z
   .object({
     version: z.literal(1),
+    obsEndpoint: obsEndpoint.default(localOBS),
     items: z.array(storedItem).max(100),
     port,
     tray: z.boolean(),
@@ -133,6 +176,7 @@ export const dataSchema = z
 export type Data = z.infer<typeof dataSchema>;
 export const initial = (): Data => ({
   version: 1,
+  obsEndpoint: localOBS,
   items: [makeItem("Now Playing")],
   port: 17321,
   tray: true,
@@ -144,7 +188,7 @@ export const initial = (): Data => ({
   language: "en",
   theme: "dark",
 });
-const playbackSchema = z
+export const playbackSchema = z
   .object({
     providerId: z.string(),
     trackId: z.string(),
@@ -207,6 +251,28 @@ export interface MusicProvider {
   start(onChange: () => void): void;
   stop(): void;
 }
+export function musicMetadata(p: Playback, config: CountdownItem["config"]) {
+  if (!config.music) return null;
+  const v = forBroadcast(p, config.showSpotifyTrack);
+  if (
+    !["windows", "demo"].includes(v.providerId) ||
+    !v.isPlaying ||
+    v.connection !== "connected" ||
+    !v.trackId
+  )
+    return null;
+  return { ...v, artworkUrl: config.cover ? v.artworkUrl : "" };
+}
+export const countdownSnapshot = z.strictObject({
+  kind: z.literal("countdown"),
+  type: z.literal("snapshot"),
+  enabled: z.boolean(),
+  config: countdownSchema,
+  frame: frameSchema,
+  echo: z.number().nonnegative().optional(),
+  track: playbackSchema.nullable().optional(),
+  ru: z.boolean(),
+});
 export const snapshotSchema = z.strictObject({
   kind: z.literal("music"),
   type: z.literal("snapshot"),
@@ -222,6 +288,7 @@ export const activitySnapshot = z.strictObject({
 });
 export type Snapshot = z.infer<typeof snapshotSchema>;
 export const action = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("clockOpen"), id }),
   z.strictObject({
     type: z.literal("chatTest"),
     id,
@@ -312,6 +379,9 @@ export type Studio = Data & {
   warning: string;
 };
 export type Bridge = {
+  clock: (id: string, cmd?: ClockCommand) => Promise<ClockReply>;
+  obs: (id: string, request: z.infer<typeof obsRequest>) => Promise<ObsStatus>;
+  cue: (fn: (cue: Cue) => void) => () => void;
   chat: (fn: (id: string, frame: ChatFrame) => void) => () => void;
   activity: (fn: (id: string, message: ActivityMessage) => void) => () => void;
   importSound: () => Promise<string | undefined>;

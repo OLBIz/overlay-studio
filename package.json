@@ -1,7 +1,7 @@
 {
   "name": "overlay-studio",
   "productName": "Overlay Studio",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "A local workspace for animated OBS overlays",
   "author": "Overlay Studio",
   "private": true,
@@ -14,12 +14,14 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "smoke:activity": "node tests/activity-smoke.mjs",
+    "smoke:countdown": "node tests/countdown-smoke.mjs",
+    "profile:countdown": "node tests/countdown-profile.mjs",
     "smoke:chat": "node tests/chat-smoke.mjs",
     "smoke": "node tests/smoke.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "dist": "npm run build && electron-builder --win nsis --x64 --publish never && node scripts/finish.mjs",
-    "smoke:dist": "node tests/smoke.mjs \"./dist/package/win-unpacked/Overlay Studio.exe\" && node tests/activity-smoke.mjs \"./dist/package/win-unpacked/Overlay Studio.exe\" && node tests/chat-smoke.mjs \"./dist/package/win-unpacked/Overlay Studio.exe\""
+    "smoke:dist": "node tests/smoke.mjs \"./dist/package/win-unpacked/Overlay Studio.exe\" && node tests/activity-smoke.mjs \"./dist/package/win-unpacked/Overlay Studio.exe\" && node tests/chat-smoke.mjs \"./dist/package/win-unpacked/Overlay Studio.exe\" && node tests/countdown-smoke.mjs \"./dist/package/win-unpacked/Overlay Studio.exe\""
   },
   "build": {
     "appId": "studio.overlay.desktop",
@@ -53,6 +55,7 @@
   },
   "dependencies": {
     "express": "^5.2.1",
+    "obs-websocket-js": "^5.0.8",
     "react-colorful": "^5.6.1",
     "ws": "^8.18.3",
     "zod": "^4.3.6"

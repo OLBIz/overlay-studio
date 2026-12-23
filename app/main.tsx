@@ -1,3 +1,4 @@
+import { playCue } from "./timerAudio";
 import { t, language } from "../shared/i18n";
 import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState } from "react";
@@ -196,7 +197,7 @@ function Popup({ d, studio }: { d: Dialog; studio: Studio }) {
     d.type === "rename"
       ? d.item.name
       : d.type === "create"
-        ? widgets[d.kind].name
+        ? t(widgets[d.kind].name)
         : "",
   );
   const dialog = useRef<HTMLDialogElement>(null);
@@ -295,7 +296,7 @@ function Popup({ d, studio }: { d: Dialog; studio: Studio }) {
                 {d.type === "create" && (
                   <div className="widget-kind">
                     <Layers3 />
-                    {widgets[d.kind].name}
+                    {t(widgets[d.kind].name)}
                   </div>
                 )}
                 <label className="stack">
@@ -341,10 +342,12 @@ function App() {
   useEffect(() => {
     const off = window.studio.watch(updateStudio);
     const stop = window.studio.rhythm(receiveLevels);
+    const audio = window.studio.cue((cue) => void playCue(cue));
     void send({ type: "read" });
     return () => {
       off();
       stop();
+      audio();
     };
   }, []);
   if (!s)

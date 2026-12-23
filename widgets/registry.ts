@@ -1,3 +1,6 @@
+import { countdownDefinition } from "../shared/countdown";
+import { CountdownSample } from "./Countdown";
+import { CountdownEditor } from "../app/CountdownEditor";
 import { activityDefinition } from "../shared/activity";
 import { ActivityEditor } from "../app/ActivityEditor";
 import { ActivitySample } from "./StreamActivity";
@@ -8,6 +11,12 @@ import { chatDefinition } from "../shared/chat";
 import { ChatSample } from "./StreamChat";
 import { ChatEditor } from "../app/ChatEditor";
 export const widgets = {
+  countdown: {
+    ...countdownDefinition,
+    preview: CountdownSample,
+    renderer: renderers.countdown,
+    editor: CountdownEditor,
+  },
   activity: {
     ...activityDefinition,
     preview: ActivitySample,

@@ -15,3 +15,6 @@ studio.json.*
 *.pfx
 .DS_Store
 Thumbs.db
+obs.bin
+timer-*.json
+timer-*.json.*

@@ -83,7 +83,9 @@ function Summary({ item, player }: { item: Item; player: string }) {
   return (
     <div className="summary">
       <span className="symbol">
-        {item.kind === "chat" ? (
+        {item.kind === "countdown" ? (
+          <Timer />
+        ) : item.kind === "chat" ? (
           <MessageSquare />
         ) : item.kind === "activity" ? (
           <BellRing />
@@ -94,11 +96,13 @@ function Summary({ item, player }: { item: Item; player: string }) {
       <div className="truncate">
         <h3 className="truncate">{item.name}</h3>
         <p>
-          {item.kind === "chat"
-            ? t("Chat")
-            : item.kind === "activity"
-              ? t("Alerts")
-              : t(sourceName(player))}{" "}
+          {item.kind === "countdown"
+            ? t(item.config.mode)
+            : item.kind === "chat"
+              ? t("Chat")
+              : item.kind === "activity"
+                ? t("Alerts")
+                : t(sourceName(player))}{" "}
           <span>·</span> {t(item.config.preset)}
         </p>
       </div>
@@ -264,12 +268,6 @@ export function Overlays({ studio: s }: { studio: Studio }) {
 }
 const future = [
   {
-    name: "Countdown",
-    category: "Tools",
-    description: "Count down to your next scene.",
-    icon: Timer,
-  },
-  {
     name: "Follower Goal",
     category: "Social",
     description: "Track your next community milestone.",
@@ -333,20 +331,28 @@ export function Library({ studio: s }: { studio: Studio }) {
             <footer>
               <div>
                 <h3 className="flex items-center gap-2">
-                  {w.id === "chat" ? (
+                  {w.id === "countdown" ? (
+                    <Timer />
+                  ) : w.id === "chat" ? (
                     <MessageSquare />
                   ) : w.id === "activity" ? (
                     <BellRing />
                   ) : (
                     <AudioLines />
                   )}
-                  {w.name}
+                  {t(w.name)}
                 </h3>
                 <p>{t(w.description)}</p>
-                {w.id !== "music" && (
+                {w.id === "countdown" ? (
                   <small className="activity-providers">
-                    Twitch · {t("Demo")}
+                    Cinematic · Orbit · Island · Flip Clock
                   </small>
+                ) : (
+                  w.id !== "music" && (
+                    <small className="activity-providers">
+                      Twitch · {t("Demo")}
+                    </small>
+                  )
                 )}
               </div>
               <button className="btn primary" onClick={() => add(w.id)}>

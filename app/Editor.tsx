@@ -24,6 +24,10 @@ import { copy, send, useStudio } from "./state";
 import logo from "./spotify.svg";
 import { Preview } from "./Preview";
 export function Editor({ item }: { item: Item }) {
+  if (item.kind === "countdown") {
+    const Timer = widgets.countdown.editor;
+    return <Timer item={item} />;
+  }
   if (item.kind === "chat") {
     const ChatEditor = widgets.chat.editor;
     return <ChatEditor item={item} />;

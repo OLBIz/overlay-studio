@@ -1,4 +1,4 @@
-import { t } from "../shared/i18n";
+import { language, t } from "../shared/i18n";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Maximize2, Image as ImageIcon, Grid2X2, Check } from "lucide-react";
 import type { Item, Playback } from "../shared/model";
@@ -87,7 +87,12 @@ export function Preview({
         </div>
       )}
       <div className="stage-fit" style={{ transform: "scale(" + fit + ")" }}>
-        {item.kind === "chat" ? (
+        {item.kind === "countdown" ? (
+          <widgets.countdown.preview
+            config={item.config}
+            ru={language === "ru"}
+          />
+        ) : item.kind === "chat" ? (
           <Chat
             key={item.id}
             mini={mini}

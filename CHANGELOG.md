@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0
+
+- Add Countdown with Cinematic, Orbit, Island and Flip Clock presets, seven modes, phase previews and optional local sound.
+- Share one recoverable timer across Browser Sources. Add smooth frame-based progress, Adaptive Island and Now Playing metadata.
+- Add optional OBS WebSocket Program scene changes with a source guard, cancellation and a persistent action journal.
+
 ## 1.6.0
 
 - Add Stream Chat with Bubble, Glass, Minimal and Terminal presets, offline previews and transparent OBS output.

@@ -1,3 +1,4 @@
+import { countdownDefinition } from "../shared/countdown";
 import { activityDefinition } from "../shared/activity";
 import { chatDefinition } from "../shared/chat";
 import { z } from "zod";
@@ -64,6 +65,7 @@ export const catalog = {
   music: definition,
   activity: activityDefinition,
   chat: chatDefinition,
+  countdown: countdownDefinition,
 } as const;
 export type Kind = keyof typeof catalog;
 export const kinds = Object.keys(catalog) as [Kind, ...Kind[]];

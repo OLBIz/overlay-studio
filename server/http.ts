@@ -1,3 +1,8 @@
+import {
+  defaults as clockDefaults,
+  type ClockFrame,
+} from "../shared/countdown";
+import { musicMetadata } from "../shared/model";
 import { soundFile, type ActivityMessage } from "../shared/activity";
 import type { ChatFrame } from "../shared/chat";
 import { emptyChat } from "../shared/chatFeed";
@@ -23,6 +28,7 @@ export class OverlayServer {
   });
   private clients = new Map<WebSocket, string>();
   private host = "";
+  private tracks = new WeakMap<WebSocket, Playback | null>();
   get sources() {
     const counts: Record<string, number> = {};
     for (const id of this.clients.values()) counts[id] = (counts[id] ?? 0) + 1;
@@ -39,6 +45,7 @@ export class OverlayServer {
     callback: Callback = () => false,
     sounds?: string,
     private chatFrame: (id: string) => ChatFrame = emptyChat,
+    private clock: (id: string) => ClockFrame | undefined = () => undefined,
   ) {
     const ui = resolve(root);
     this.web.disable("x-powered-by");
@@ -100,7 +107,16 @@ export class OverlayServer {
           (x) => x.id === req.params.id && x.kind === req.params.kind,
         )
       ) {
-        res.sendStatus(404);
+        if (req.params.kind === "countdown")
+          res
+            .status(404)
+            .type("text")
+            .send(
+              data().language === "ru"
+                ? "Таймер удалён или не найден"
+                : "Timer deleted or missing",
+            );
+        else res.sendStatus(404);
         return;
       }
       res.sendFile(join(ui, "overlay.html"));
@@ -119,7 +135,22 @@ export class OverlayServer {
       this.ws.handleUpgrade(req, socket, head, (client) => {
         this.clients.set(client, id);
         client.on("error", () => client.terminate());
-        client.on("message", () => client.close(1008));
+        let last = -Infinity;
+        client.on("message", (raw) => {
+          const stamp = raw.toString();
+          if (
+            !/^ping:\d{1,15}(\.\d{1,15})?$/.test(stamp) ||
+            !this.data().items.some(
+              (i) => i.kind === "countdown" && i.id === id,
+            )
+          ) {
+            client.close(1008);
+            return;
+          }
+          if (performance.now() - last < 75) return;
+          last = performance.now();
+          this.send(client, id, Number(stamp.slice(5)));
+        });
         client.on("close", () => {
           this.clients.delete(client);
           this.update();
@@ -129,11 +160,42 @@ export class OverlayServer {
       });
     });
   }
-  private send(client: WebSocket, id: string) {
+  private send(client: WebSocket, id: string, echo?: number) {
     if (client.readyState !== WebSocket.OPEN) return;
     const item = this.data().items.find((x) => x.id === id);
     if (!item) {
       client.close(4004);
+      return;
+    }
+    if (item.kind === "countdown") {
+      if (client.bufferedAmount > 8000000) {
+        client.terminate();
+        return;
+      }
+      const { kind, enabled } = item;
+      const config = { ...item.config, obs: clockDefaults.obs, output: "" };
+      const track =
+        enabled && config.music ? musicMetadata(this.track(), config) : null;
+      const prev = this.tracks.get(client);
+      const same = track
+        ? prev?.trackId === track.trackId &&
+          prev.artworkUrl === track.artworkUrl &&
+          prev.title === track.title &&
+          prev.artist === track.artist
+        : prev === null;
+      this.tracks.set(client, track);
+      client.send(
+        JSON.stringify({
+          kind,
+          enabled,
+          config,
+          type: "snapshot",
+          frame: this.clock(id),
+          echo,
+          track: same ? undefined : track,
+          ru: this.data().language === "ru",
+        }),
+      );
       return;
     }
     if (item.kind === "chat") {
@@ -221,7 +283,11 @@ export class OverlayServer {
       if (target && target !== id) return;
       if (
         !musicOnly ||
-        this.data().items.find((i) => i.id === id)?.kind === "music"
+        this.data().items.some(
+          (i) =>
+            i.id === id &&
+            (i.kind === "music" || (i.kind === "countdown" && i.config.music)),
+        )
       )
         this.send(c, id);
     });
