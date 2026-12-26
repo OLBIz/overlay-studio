@@ -253,6 +253,7 @@ const ru: Record<string, string> = {
   "Clear OBS queue": "Очистить очередь OBS",
   "Preview background": "Фон предпросмотра",
   "Keep sample visible": "Закрепить пример",
+  Landscape: "Пейзаж",
   Checkerboard: "Шахматный",
   Dark: "Тёмный",
   Light: "Светлый",
@@ -347,7 +348,7 @@ const ru: Record<string, string> = {
   Overview: "Обзор",
   Workspace: "Рабочая область",
   "Widget Library": "Библиотека",
-  "My Overlays": "Мои оверлеи",
+  "My Overlays": "Мои виджеты",
   Connections: "Подключения",
   Settings: "Настройки",
   Editor: "Редактор",
@@ -367,7 +368,7 @@ const ru: Record<string, string> = {
   "New overlay": "Новый оверлей",
   "No active overlays": "Нет активных оверлеев",
   "Create a widget or enable one in My Overlays.":
-    "Создайте виджет или включите его в разделе «Мои оверлеи».",
+    "Создайте виджет или включите его в разделе «Мои виджеты».",
   "Browse widgets": "Выбрать виджет",
   "Demo music": "Демомузыка",
   "Active overlays": "Активные оверлеи",
@@ -438,7 +439,7 @@ const ru: Record<string, string> = {
   "Switch all OBS widgets to demo music":
     "Переключить все виджеты OBS на демотреки",
   "Enable the widget in My Overlays to show it in OBS.":
-    "Включите виджет в разделе «Мои оверлеи», чтобы он появился в OBS.",
+    "Включите виджет в разделе «Мои виджеты», чтобы он появился в OBS.",
   "Show Spotify track in OBS": "Показать трек Spotify в OBS",
   "Spotify track in OBS": "Трек Spotify в OBS",
   "Show the title and artist from Windows on this widget.":
@@ -594,7 +595,7 @@ export function applyLanguage(value: "en" | "ru") {
 export function t(key: string) {
   if (language === "en") return key;
   return (
-    ru[key] ??
+    (Object.hasOwn(ru, key) ? ru[key] : undefined) ??
     key
       .replace(/^Unavailable events · /, "Недоступные события · ")
       .replace(

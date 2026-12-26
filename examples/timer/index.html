@@ -1,0 +1,23 @@
+<!doctype html>
+<style>body{margin:0;padding:32px 38px;background:#151317;color:white;border-radius:28px;font:700 28px system-ui}section{display:flex;align-items:center;justify-content:space-between;gap:20px;height:108px}span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}b{font:700 78px Consolas}div{height:9px;border-radius:6px;overflow:hidden;margin-top:12px;background:#ffffff23}i{display:block;height:100%;background:var(--ink);transform-origin:left;transform:scaleX(0)}</style>
+<section><span></span><b>--:--</b></section><div><i></i></div>
+<script>
+let frame,start;
+function read(v){frame=v;start=performance.now()}
+function apply(s){document.body.style.setProperty("--ink",s.accent);document.querySelector("span").textContent=s.caption}
+const clock=document.querySelector("b"),bar=document.querySelector("i");
+function paint(now){
+ const ms=frame?.remainingMs;
+ const left=ms==null?null:Math.max(0,ms-(frame.status==="running"?now-start:0));
+ const s=Math.ceil(left/1000);
+ const value=left==null?"--:--":[Math.floor(s/60),s%60].map(n=>String(n).padStart(2,"0")).join(":");
+ if(clock.textContent!==value)clock.textContent=value;
+ bar.style.transform="scaleX("+Math.min(1,(left||0)/(frame?.durationMs||1))+")";
+ requestAnimationFrame(paint);
+}
+Overlay.onReady(async()=>{
+ apply(await Overlay.settings.getCurrent());Overlay.settings.onChange(apply);
+ requestAnimationFrame(paint);
+ read(await Overlay.timer.getCurrent());Overlay.timer.onChange(read);
+});
+</script>

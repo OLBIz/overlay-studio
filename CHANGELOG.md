@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.0.0 · Creator Update
+
+- Rebuild the desktop workspace with Warm Canvas, Soft Graphite and system theme tracking, local Geist fonts and the original layered mark in four palettes.
+- Add a skippable introduction, recent projects, searchable and sortable instances, a gallery, connection shortcuts and a shared OBS WebSocket panel.
+- Separate view zoom and backgrounds from broadcast settings. Resize inspectors, file tree, preview and console with pointer or keyboard. Keep the active code document while switching palettes.
+- Add searchable chapters, code copy, live opt-in palettes for author controls and confirmations for destructive configuration changes.
+- Keep existing profile format, Browser Source addresses and official widget presets. Store layout preferences and system theme selection separately.
+
+- Add Creator Studio with project drafts, CodeMirror, file and asset tools, preview, console, formatting and event simulation.
+- Import folders, ZIP and portable .owidget packages, review requested permissions and install compatible updates with settings migration.
+- Add a community library, transparent OBS sources, live native, custom and hybrid controls, instance presets and optional .oconfig asset transfer.
+- Share permitted music, Twitch, timer and OBS metadata through Overlay SDK 1.0. Isolate third-party documents and scope storage to each instance.
+- Ship Developer Center, a developer guide, JSON schemas, TypeScript declarations and five editable sample packages.
+
 ## 1.7.0
 
 - Add Countdown with Cinematic, Orbit, Island and Flip Clock presets, seven modes, phase previews and optional local sound.

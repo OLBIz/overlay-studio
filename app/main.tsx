@@ -1,3 +1,12 @@
+import { Loading } from "./System";
+import { lazy, Suspense, useLayoutEffect } from "react";
+import { BookOpen, CodeXml } from "lucide-react";
+import { CommunityEditor, CreatorBridge } from "./creator/Library";
+import { flush } from "./creator/state";
+import { DeveloperCenter } from "./creator/Developer";
+const CreatorStudio = lazy(() =>
+  import("./creator/Studio").then((m) => ({ default: m.CreatorStudio })),
+);
 import { playCue } from "./timerAudio";
 import { t, language } from "../shared/i18n";
 import { createRoot } from "react-dom/client";
@@ -21,6 +30,7 @@ import {
   MonitorPlay,
   Activity,
   CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
 import { Overview, Library, Overlays, Connections, Settings } from "./Pages";
 import { widgets } from "../widgets/registry";
@@ -40,43 +50,79 @@ import {
 import type { Studio } from "../shared/model";
 import "./style.css";
 import "./themes.css";
+import "./creator/style.css";
+import "./workspace.css";
 document.documentElement.lang = language;
 const routes = {
   Overview: { icon: PanelsTopLeft, view: Overview },
-  "Widget Library": { icon: LayoutGrid, view: Library },
   "My Overlays": { icon: Layers3, view: Overlays },
+  "Widget Library": { icon: LayoutGrid, view: Library },
+  "Creator Studio": { icon: CodeXml, view: CreatorStudio },
+  "Developer Center": { icon: BookOpen, view: DeveloperCenter },
   Connections: { icon: Cable, view: Connections },
   Settings: { icon: Cog, view: Settings },
 };
+function title(name: Page) {
+  return name === "Overview"
+    ? language === "ru"
+      ? "Главная"
+      : "Home"
+    : name === "My Overlays"
+      ? language === "ru"
+        ? "Мои виджеты"
+        : "My Widgets"
+      : name === "Widget Library"
+        ? language === "ru"
+          ? "Библиотека"
+          : "Library"
+        : name === "Community"
+          ? t("Editor")
+          : t(name);
+}
 function Sidebar({ page, studio: s }: { page: Page; studio: Studio }) {
-  const active = page === "Editor" ? "My Overlays" : page;
+  const active =
+    page === "Editor" || page === "Community" ? "My Overlays" : page;
   return (
     <aside className="sidebar">
       <div className="brand">
-        <img src="./mark.svg" alt="" />
+        <i className="brand-mark" />
         <span>{t("Overlay Studio")}</span>
       </div>
       <nav>
         {(Object.keys(routes) as (keyof typeof routes)[]).map((name) => {
           const Icon = routes[name].icon;
+          const group =
+            name === "Overview"
+              ? t("Workspace")
+              : name === "Creator Studio"
+                ? language === "ru"
+                  ? "Создание"
+                  : "Create"
+                : name === "Connections"
+                  ? language === "ru"
+                    ? "Система"
+                    : "System"
+                  : null;
           return (
-            <button
-              key={name}
-              title={t(name)}
-              aria-label={t(name)}
-              aria-current={active === name ? "page" : undefined}
-              onClick={() => go(name)}
-            >
-              {active === name && (
-                <motion.div
-                  layoutId="current"
-                  className="highlight"
-                  transition={{ duration: 0.2 }}
-                />
-              )}
-              <Icon />
-              <span>{t(name)}</span>
-            </button>
+            <div key={name}>
+              {group && <span className="nav-group">{group}</span>}
+              <button
+                title={title(name)}
+                aria-label={title(name)}
+                aria-current={active === name ? "page" : undefined}
+                onClick={() => go(name)}
+              >
+                {active === name && (
+                  <motion.div
+                    layoutId="current"
+                    className="highlight"
+                    transition={{ duration: 0.2 }}
+                  />
+                )}
+                <Icon />
+                <span>{title(name)}</span>
+              </button>
+            </div>
           );
         })}
       </nav>
@@ -122,18 +168,23 @@ function TitleBar({
       <button
         className="icon"
         title={t("Toggle sidebar")}
-        onClick={() => set({ collapsed: !collapsed })}
+        onClick={() => {
+          localStorage.setItem("compact", String(!collapsed));
+          set({ collapsed: !collapsed });
+        }}
       >
         <PanelLeft />
       </button>
       <i />
-      {page === "Editor" ? (
-        <button onClick={() => go("My Overlays")}>{t("My Overlays")}</button>
+      {page === "Editor" || page === "Community" ? (
+        <button onClick={() => go("My Overlays")}>
+          {title("My Overlays")}
+        </button>
       ) : (
         <span>{t("Workspace")}</span>
       )}
       <ChevronRight />
-      <b>{t(page)}</b>
+      <b>{title(page)}</b>
       <div className="preferences">
         <button
           title={s.language === "en" ? "Русский" : "English"}
@@ -184,7 +235,9 @@ function TitleBar({
         </button>
         <button
           aria-label={t("Close")}
-          onClick={() => send({ type: "window", op: "close" })}
+          onClick={async () => {
+            if (await flush()) await send({ type: "window", op: "close" });
+          }}
         >
           <X />
         </button>
@@ -224,6 +277,17 @@ function Popup({ d, studio }: { d: Dialog; studio: Studio }) {
   }
   return (
     <dialog
+      aria-label={t(
+        action === "delete"
+          ? "Delete overlay?"
+          : action === "create"
+            ? "New overlay"
+            : action === "rename"
+              ? "Rename overlay"
+              : action === "guide"
+                ? "Set up OBS Studio"
+                : "Preview",
+      )}
       ref={dialog}
       className={action === "preview" ? "big" : ""}
       onCancel={() => modal()}
@@ -246,8 +310,9 @@ function Popup({ d, studio }: { d: Dialog; studio: Studio }) {
             <h2>{t("Set up OBS Studio")}</h2>
             <ol>
               <li>
-                {t("Enable an overlay in")} <strong>{t("My Overlays")}</strong>{" "}
-                {t("and click")} <strong>{t("Copy OBS URL")}</strong>.
+                {t("Enable an overlay in")}{" "}
+                <strong>{title("My Overlays")}</strong> {t("and click")}{" "}
+                <strong>{t("Copy OBS URL")}</strong>.
               </li>
               <li>
                 {t("In OBS, select")}{" "}
@@ -266,7 +331,7 @@ function Popup({ d, studio }: { d: Dialog; studio: Studio }) {
               </li>
             </ol>
             <button className="btn primary" onClick={() => go("My Overlays")}>
-              {t("My Overlays")} <ChevronRight />
+              {title("My Overlays")} <ChevronRight />
             </button>
           </>
         ) : (
@@ -338,30 +403,61 @@ function Popup({ d, studio }: { d: Dialog; studio: Studio }) {
   );
 }
 function App() {
-  const { studio: s, page, id, dialog, toast, collapsed } = useStudio();
+  const {
+    studio: s,
+    page,
+    id,
+    dialog,
+    toast,
+    collapsed,
+    toastError,
+  } = useStudio();
   useEffect(() => {
+    const compact = matchMedia("(max-width:1110px)");
+    const watch = () =>
+      set({
+        collapsed:
+          compact.matches || localStorage.getItem("compact") === "true",
+      });
+    watch();
+    compact.addEventListener("change", watch);
     const off = window.studio.watch(updateStudio);
     const stop = window.studio.rhythm(receiveLevels);
     const audio = window.studio.cue((cue) => void playCue(cue));
     void send({ type: "read" });
     return () => {
+      compact.removeEventListener("change", watch);
       off();
       stop();
       audio();
     };
   }, []);
-  if (!s)
-    return <div className="loading">{toast ?? "Opening Overlay Studio…"}</div>;
+  useLayoutEffect(() => {
+    const el = document.querySelector(".viewport");
+    if (el) el.scrollTop = useStudio.getState().positions?.[page] ?? 0;
+  }, [page, id]);
+  if (!s) return <Loading error={toast} />;
   const item = s.items.find((x) => x.id === id);
-  const View = routes[page === "Editor" ? "My Overlays" : page].view;
+  const View =
+    routes[page === "Editor" || page === "Community" ? "My Overlays" : page]
+      .view;
   return (
     <MotionConfig reducedMotion="user">
       <div className={"shell " + (collapsed ? "collapsed" : "")}>
+        <CreatorBridge />
         <Sidebar page={page} studio={s} />
         <main>
           <TitleBar page={page} studio={s} collapsed={collapsed} />
           {(s.status.error || s.warning) && (
-            <div className="notice">{t(s.status.error || s.warning)}</div>
+            <div className="notice" role="alert">
+              <AlertCircle />
+              {t(s.status.error || s.warning)}
+              {s.status.error && page !== "Settings" && (
+                <button className="link" onClick={() => go("Settings")}>
+                  {t("Local server")} <ChevronRight />
+                </button>
+              )}
+            </div>
           )}
           <motion.div
             className="viewport"
@@ -372,8 +468,12 @@ function App() {
           >
             {page === "Editor" && item ? (
               <Editor item={item} />
+            ) : page === "Community" ? (
+              <CommunityEditor />
             ) : (
-              <View studio={s} />
+              <Suspense fallback={<Loading />}>
+                <View studio={s} />
+              </Suspense>
             )}
           </motion.div>
         </main>
@@ -381,13 +481,13 @@ function App() {
         <AnimatePresence>
           {!dialog && toast && (
             <motion.div
-              className="toast"
-              role="status"
+              className={"toast " + (toastError ? "failure" : "")}
+              role={toastError ? "alert" : "status"}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 6 }}
             >
-              <CheckCircle2 />
+              {toastError ? <AlertCircle /> : <CheckCircle2 />}
               {toast}
             </motion.div>
           )}

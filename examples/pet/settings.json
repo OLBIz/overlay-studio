@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "groups": [
+    {
+      "id": "look",
+      "label": "Stream Pet",
+      "fields": [
+        {
+          "id": "sprite",
+          "type": "image",
+          "label": "Character",
+          "default": "pet.svg"
+        },
+        {
+          "id": "bounce",
+          "type": "toggle",
+          "label": "Jump",
+          "default": true
+        },
+        {
+          "id": "greet",
+          "type": "text",
+          "label": "Greeting",
+          "default": "Hello"
+        },
+        {
+          "id": "test",
+          "type": "button",
+          "label": "Wave"
+        }
+      ]
+    }
+  ]
+}

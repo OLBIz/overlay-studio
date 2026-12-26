@@ -1,3 +1,5 @@
+import { Creator } from "../creator/service";
+import { commands } from "../creator/api";
 import { z } from "zod";
 import { Timers } from "./timers";
 import { labels, commandSchema, obsRequest } from "../shared/countdown";
@@ -17,6 +19,7 @@ import type { Vault } from "../providers/spotify";
 import {
   app,
   BrowserWindow,
+  nativeTheme,
   Menu,
   Tray,
   clipboard,
@@ -87,6 +90,15 @@ async function start() {
   const base = app.getPath("userData"),
     store = new Store(join(base, "studio.json")),
     sounds = join(base, "sounds");
+  const firstVisit = !existsSync(join(base, "studio.json"));
+  const follow = join(base, "follow-system");
+  let systemTheme = existsSync(follow);
+  const theme = () =>
+    systemTheme
+      ? nativeTheme.shouldUseDarkColors
+        ? "dark"
+        : "light"
+      : data.theme;
   let data = store.load(),
     online = false,
     error = "";
@@ -177,6 +189,15 @@ async function start() {
   function state(): Studio {
     return {
       ...data,
+      firstVisit,
+      systemTheme,
+      theme: theme(),
+      obsStatus: (({ connected, error, current, version }) => ({
+        connected,
+        error,
+        current,
+        version,
+      }))(timers.obs.status),
       twitch: twitch.status,
       sources: server.sources,
       status: { online, error, clients: server.count },
@@ -211,7 +232,36 @@ async function start() {
       if (win && !win.isDestroyed()) win.webContents.send("cue", cue);
     },
   );
+  timers.obs.onStatus = notify;
   const obsVault = vault("obs.bin");
+  const creator = new Creator(
+    base,
+    __dirname,
+    () => {
+      if (!online) throw Error("Server offline. Check Settings.");
+      return data.port;
+    },
+    {
+      music: live,
+      obs: () => timers.obs.status,
+      twitch: () => twitch.status,
+      stream: () => twitch.streamInfo(),
+      timer: (id) => {
+        const item = data.items.find(
+          (i) => i.kind === "countdown" && i.enabled && (!id || i.id === id),
+        );
+        return item ? timers.frame(item.id) : undefined;
+      },
+    },
+    (notice) => {
+      if (win && !win.isDestroyed())
+        win.webContents.send("creator-notice", notice);
+    },
+  );
+  await creator.load();
+  const offCreator = twitch.chat.subscribe((event) =>
+    creator.runtime.event("chat", event),
+  );
   function createServer() {
     return new OverlayServer(
       () => data,
@@ -222,6 +272,7 @@ async function start() {
       sounds,
       chats.snapshot,
       timers.frame,
+      creator.host,
     );
   }
   let server = createServer();
@@ -240,6 +291,7 @@ async function start() {
     error = portError(err, data.port);
   }
   twitch.start((event) => {
+    creator.runtime.event("events", event);
     for (const item of data.items) {
       if (
         item.kind !== "activity" ||
@@ -274,12 +326,13 @@ async function start() {
     height: 824,
     minWidth: 970,
     minHeight: 660,
-    backgroundColor: "#101013",
+    backgroundColor: theme() === "dark" ? "#141517" : "#F5F4F1",
     frame: false,
     show: false,
     icon,
     title: "Overlay Studio",
     webPreferences: {
+      additionalArguments: ["--studio-theme=" + theme()],
       preload: join(__dirname, "preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
@@ -287,6 +340,13 @@ async function start() {
       webSecurity: true,
       devTools: !app.isPackaged,
     },
+  });
+  win.webContents.on("will-frame-navigate", (event) => {
+    if (
+      !event.isMainFrame &&
+      !event.url.startsWith("http://localhost:" + data.port + "/p/")
+    )
+      event.preventDefault();
   });
   win.webContents.on("will-redirect", (e) => e.preventDefault());
   win.webContents.on("will-navigate", (e) => e.preventDefault());
@@ -302,6 +362,8 @@ async function start() {
   win.on("closed", () => app.quit());
   app.on("before-quit", () => {
     quitting = true;
+    offCreator();
+    creator.runtime.dispose();
     demo.stop();
     meter.stop();
     windows.stop();
@@ -380,6 +442,7 @@ async function start() {
       }
       syncTray();
       if (replacement) {
+        creator.portChanged();
         const old = server;
         server = replacement;
         online = true;
@@ -391,7 +454,12 @@ async function start() {
       server.publish();
       syncTray();
     } else if (cmd.type === "theme") {
-      save({ ...data, theme: cmd.theme });
+      if (cmd.theme === "system") writeFileSync(follow, "1");
+      else {
+        save({ ...data, theme: cmd.theme });
+        rmSync(follow, { force: true });
+      }
+      systemTheme = cmd.theme === "system";
     } else if (cmd.type === "scan") {
       try {
         available = await players();
@@ -600,6 +668,17 @@ async function start() {
     )
       throw Error("Invalid sender");
   }
+  let creatorQueue = Promise.resolve();
+  ipcMain.handle("creator", (e, raw: unknown) => {
+    checkSender(e);
+    const cmd = commands.parse(raw);
+    const result = creatorQueue.then(() => creator.run(cmd));
+    creatorQueue = result.then(
+      () => {},
+      () => {},
+    );
+    return result;
+  });
   ipcMain.handle("clock", (e, id: unknown, input: unknown) => {
     checkSender(e);
     return timers.request(
@@ -610,11 +689,15 @@ async function start() {
   const tests = new Set<string>();
   ipcMain.handle("obs", async (e, key: unknown, input: unknown) => {
     checkSender(e);
-    const id = z.uuid().parse(key),
-      item = data.items.find((i) => i.id === id);
-    if (item?.kind !== "countdown") throw Error("Overlay no longer exists.");
     const req = obsRequest.parse(input),
       obs = timers.obs;
+    const id =
+      key === "connections" && req.op !== "test"
+        ? undefined
+        : z.uuid().parse(key);
+    const item = data.items.find((i) => i.id === id);
+    if (id && item?.kind !== "countdown")
+      throw Error("Overlay no longer exists.");
     if (req.op === "disconnect") obs.disconnect();
     if (req.op === "connect") {
       const endpoint = req.endpoint;
@@ -639,6 +722,7 @@ async function start() {
     }
     if (req.op === "refresh") await obs.refresh();
     if (req.op === "test") {
+      if (item?.kind !== "countdown") throw Error("Overlay no longer exists.");
       if (tests.has(req.commandId)) throw Error("Check Program in OBS");
       if (JSON.stringify(req.target) !== JSON.stringify(item.config.obs.target))
         throw Error("Target unavailable");
@@ -653,6 +737,7 @@ async function start() {
       );
       if (result.status !== "succeeded") throw Error(result.reason);
     }
+    notify();
     return obs.status;
   });
   ipcMain.handle("importSound", (e) => {
@@ -672,6 +757,9 @@ async function start() {
       () => {},
     );
     return result;
+  });
+  nativeTheme.on("updated", () => {
+    if (systemTheme) notify();
   });
   win.once("ready-to-show", show);
   await win.loadFile(entry);

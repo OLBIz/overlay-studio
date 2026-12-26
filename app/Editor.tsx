@@ -1,3 +1,4 @@
+import { InspectorResize } from "./System";
 import { t } from "../shared/i18n";
 import { useEffect, useState } from "react";
 import {
@@ -215,6 +216,7 @@ function MusicEditor({ item }: { item: MusicItem }) {
             </button>
           </div>
         </div>
+        <InspectorResize />
         <aside className="inspector">
           <Panel value={config} change={change} />
         </aside>

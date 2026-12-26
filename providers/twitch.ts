@@ -491,6 +491,50 @@ export class TwitchProvider implements StreamEventProvider {
       }
     });
   }
+  async streamInfo() {
+    const signal = this.controller?.signal,
+      user = this.user?.user_id;
+    if (
+      !user ||
+      !signal ||
+      !this.credentials ||
+      this.status.connection !== "connected"
+    )
+      return null;
+    const response = await this.request(
+      signal,
+      "https://api.twitch.tv/helix/streams?user_id=" + user,
+      {
+        headers: {
+          "Client-Id": this.client(),
+          Authorization: "Bearer " + this.credentials.access_token,
+        },
+      },
+    );
+    if (!response.ok || this.user?.user_id !== user) return null;
+    const { data } = z
+      .object({
+        data: z.array(
+          z.object({
+            title: z.string(),
+            game_name: z.string(),
+            viewer_count: z.number(),
+            started_at: z.string(),
+          }),
+        ),
+      })
+      .parse(await response.json());
+    const live = data[0];
+    return live
+      ? {
+          live: true,
+          title: live.title,
+          game: live.game_name,
+          viewers: live.viewer_count,
+          startedAt: live.started_at,
+        }
+      : { live: false };
+  }
   private async subscribe(socket: WebSocket, id: string, signal: AbortSignal) {
     const user = this.user!.user_id;
     const headers = {

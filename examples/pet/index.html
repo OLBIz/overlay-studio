@@ -1,0 +1,27 @@
+<!doctype html>
+<style>
+body{display:grid;place-items:center;margin:0;font:700 24px system-ui;color:#112220}
+p{min-width:120px;max-width:440px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#cefff1;border-radius:22px;padding:12px 24px;margin:12px auto;text-align:center}
+img{width:160px;height:176px;object-fit:contain;animation:breathe 2.4s ease-in-out infinite;transform-origin:50% 95%}
+@keyframes breathe{50%{scale:1.04 .95}}
+</style>
+<p>Chat with me!</p><img src="pet.svg">
+<script>
+const pet=document.querySelector("img");
+let current;
+function apply(s){
+ current=s;
+ pet.src=Overlay.assets.url(s.sprite||"pet.svg");
+}
+function greet(name){
+ document.querySelector("p").textContent=current.greet+", "+name+"!";
+ if(current.bounce)pet.animate([{transform:"translateY(0)"},{transform:"translateY(-21px) rotate(9deg)"},{transform:"translateY(0)"}],{duration:480});
+}
+Overlay.onReady(async()=>{
+ apply(await Overlay.settings.getCurrent());
+ Overlay.settings.onChange(apply);
+ Overlay.settings.onAction(()=>greet("friend"));
+ Overlay.chat.onMessage(m=>greet(m.displayName));
+ Overlay.events.onEvent(e=>greet(e.username));
+});
+</script>

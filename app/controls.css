@@ -2,9 +2,9 @@
 .studio-popup {
   font-size: 12px;
   color: var(--ink);
-  border: 1px solid var(--control-line, #37373f);
+  border: 1px solid var(--control-line);
   border-radius: 8px;
-  background: var(--control-bg, #151519);
+  background: var(--control-bg);
 }
 .studio-control {
   width: 136px;
@@ -29,7 +29,7 @@
 }
 .studio-control[aria-expanded="true"] {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px #ac92ee20;
+  box-shadow: 0 0 0 2px var(--selection);
 }
 .studio-control[aria-expanded="true"] svg {
   transform: rotate(180deg);
@@ -44,16 +44,14 @@
   display: block;
   width: 16px;
   height: 16px;
-  border: 1px solid #92929e60;
+  border: 1px solid var(--edge);
   border-radius: 5px;
   flex: none;
 }
 .studio-popup {
   position: fixed;
   z-index: 100;
-  box-shadow:
-    0 12px 36px #06061150,
-    0 2px 6px #0001;
+  box-shadow: var(--shadow);
   background: var(--panel);
   border-radius: 12px;
 }
@@ -76,7 +74,7 @@
 }
 .options button:hover,
 .options button:focus {
-  background: #a790ee24;
+  background: var(--selected);
   outline: none;
 }
 .palette {
@@ -125,7 +123,7 @@
   border: 1px solid var(--line);
   border-radius: 7px;
   margin: 15px 0 12px;
-  background: var(--control-bg, #151519);
+  background: var(--control-bg);
 }
 .hex-line:focus-within {
   border-color: var(--accent);

@@ -18,6 +18,7 @@ await build({
   outdir: "dist/desktop",
   outExtension: { ".js": ".cjs" },
 });
+await build({entryPoints:["creator/sdk.ts","creator/source.ts"],bundle:true,format:"iife",platform:"browser",target:"chrome112",outdir:"dist/desktop"});
 copyFileSync("providers/session.ps1", "dist/desktop/session.ps1");
 if (process.platform === "win32") {
   mkdirSync("dist/native", { recursive: true });

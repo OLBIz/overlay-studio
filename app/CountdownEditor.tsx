@@ -1,3 +1,4 @@
+import { InspectorResize, Zoom } from "./System";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Copy,
@@ -32,6 +33,7 @@ export function CountdownEditor({ item }: { item: CountdownItem }) {
   const [data, set] = useState<ClockReply & { sample: Sample }>();
   const [demo, test] = useState<Sample>();
   useEffect(() => test(undefined), [c.mode]);
+  const [magnify, magnification] = useState(0);
   const [bg, background] = useState("Dark"),
     [fit, zoom] = useState(1),
     [offset, adjust] = useState("60");
@@ -216,11 +218,11 @@ export function CountdownEditor({ item }: { item: CountdownItem }) {
               "stage activity-stage cd-stage " +
               (bg === "Checkerboard" ? "grid-bg" : "")
             }
-            style={{ background: bg === "Light" ? "#eeeef2" : "#101015" }}
+            style={{ background: bg === "Light" ? "#ffffff" : "#000000" }}
           >
             <div
               className="stage-fit"
-              style={{ transform: "scale(" + fit + ")" }}
+              style={{ transform: "scale(" + (magnify || fit) + ")" }}
             >
               {(demo || sample) && (
                 <Countdown
@@ -232,8 +234,10 @@ export function CountdownEditor({ item }: { item: CountdownItem }) {
                 />
               )}
             </div>
+            <Zoom value={magnify} set={magnification} />
             <span className="chat-fit">
-              {size.width} × {size.height} · {Math.round(fit * 100)}%
+              {size.width} × {size.height} ·{" "}
+              {Math.round((magnify || fit) * 100)}%
             </span>
           </div>
           {demo ? (
@@ -464,6 +468,7 @@ export function CountdownEditor({ item }: { item: CountdownItem }) {
             </button>
           </div>
         </div>
+        <InspectorResize />
         <CountdownSettings
           item={item}
           value={c}

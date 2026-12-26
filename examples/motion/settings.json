@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "groups": [
+    {
+      "id": "look",
+      "label": "Animation Playground",
+      "fields": [
+        {
+          "id": "color",
+          "type": "color",
+          "label": "Glow",
+          "default": "#ff93ce"
+        },
+        {
+          "id": "x",
+          "type": "slider",
+          "label": "Curve X",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "default": 0.32
+        },
+        {
+          "id": "y",
+          "type": "slider",
+          "label": "Curve Y",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "default": 0.92
+        },
+        {
+          "id": "duration",
+          "type": "slider",
+          "label": "Duration",
+          "min": 300,
+          "max": 3000,
+          "step": 100,
+          "unit": "ms",
+          "default": 1400
+        }
+      ]
+    }
+  ]
+}

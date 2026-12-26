@@ -8,10 +8,10 @@
   flex-shrink: 0;
 }
 .activity-background .icon svg {
-  color: #e8e8f4;
+  color: var(--ink);
 }
 .activity-background .icon[aria-pressed="true"] svg {
-  color: #c4b5fd;
+  color: var(--accent);
 }
 .activity-workspace .activity-stage {
   min-height: 230px;
@@ -30,9 +30,9 @@
 .activity-background .icon,
 .activity-stage .badge,
 .activity-stage .dims {
-  color: #f4f4fa;
-  background: #15151dda;
-  border: 1px solid #ffffff1a;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
   backdrop-filter: blur(8px);
 }
 .activity-background .icon {
@@ -40,8 +40,8 @@
   height: 30px;
 }
 .activity-background .icon[aria-pressed="true"] {
-  color: #c4b5fd;
-  background: #30284a;
+  color: var(--accent);
+  background: var(--selected);
 }
 .activity-background .studio-control {
   width: auto;
@@ -150,8 +150,8 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  background: #15151b;
-  border: 1px solid #585762;
+  background: var(--elevated);
+  border: 1px solid var(--control-line);
   width: 34px;
   height: 18px;
   border-radius: 8px;
@@ -161,7 +161,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #c4b5fd;
+  background: var(--accent);
 }
 .activity-presets b {
   width: 13px;
@@ -261,10 +261,10 @@
 .activity-types button {
   height: 32px;
   border-radius: 6px;
-  background: #17171b;
+  background: var(--surface);
 }
 .activity-types button[aria-pressed="true"] {
-  background: #373044;
+  background: var(--elevated);
 }
 .activity-audio .btn {
   padding: 0 8px;

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "groups": [
+    {
+      "id": "look",
+      "label": "Custom Clock",
+      "fields": [
+        {
+          "id": "color",
+          "type": "color",
+          "label": "Accent",
+          "default": "#b6fbcd"
+        },
+        {
+          "id": "seconds",
+          "type": "toggle",
+          "label": "Seconds",
+          "default": true
+        },
+        {
+          "id": "format",
+          "type": "select",
+          "label": "Clock",
+          "options": [
+            "24h",
+            "12h"
+          ]
+        }
+      ]
+    }
+  ]
+}

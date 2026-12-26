@@ -1,0 +1,21 @@
+{
+  "manifestVersion": 1,
+  "preview": "preview.png",
+  "id": "creator.motion",
+  "name": "Animation Playground",
+  "version": "1.0.0",
+  "author": "Overlay Studio",
+  "dimensions": {
+    "width": 520,
+    "height": 250
+  },
+  "entry": "index.html",
+  "permissions": [],
+  "sdkVersion": "1.0",
+  "editor": {
+    "mode": "hybrid",
+    "schema": "settings.json",
+    "entry": "editor/curve.html"
+  },
+  "description": "Tune a motion curve using a draggable control."
+}

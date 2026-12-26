@@ -1,7 +1,7 @@
+import { Reset } from "../app/Reset";
 import { useState, type ReactNode } from "react";
 import {
   ChevronDown,
-  RotateCcw,
   SlidersHorizontal,
   PanelsTopLeft,
   Waves,
@@ -280,10 +280,7 @@ export function ChatSettings({
           </section>
         );
       })}
-      <button className="btn reset" onClick={() => change({ ...chatDefaults })}>
-        <RotateCcw />
-        {t("Reset to defaults")}
-      </button>
+      <Reset apply={() => change(structuredClone(chatDefaults))} />
     </aside>
   );
 }

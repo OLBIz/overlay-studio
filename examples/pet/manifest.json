@@ -1,0 +1,23 @@
+{
+  "manifestVersion": 1,
+  "preview": "preview.png",
+  "id": "creator.pet",
+  "name": "Stream Pet",
+  "version": "1.0.0",
+  "author": "Overlay Studio",
+  "dimensions": {
+    "width": 520,
+    "height": 270
+  },
+  "entry": "index.html",
+  "permissions": [
+    "chat.read",
+    "events.read"
+  ],
+  "sdkVersion": "1.0",
+  "description": "A little companion for chat, follows and raids.",
+  "editor": {
+    "mode": "native",
+    "schema": "settings.json"
+  }
+}

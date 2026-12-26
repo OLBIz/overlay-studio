@@ -1,24 +1,18 @@
+import { CommunityCard, CommunityTools, useMatches } from "./creator/Library";
+import { importProject, tr } from "./creator/state";
 import { t } from "../shared/i18n";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Plus,
-  Copy,
-  SlidersHorizontal,
-  ChevronRight,
-  ChevronLeft,
+  MonitorPlay,
+  Languages,
+  Palette,
   AudioLines,
   BellRing,
   Twitch,
-  LayoutGrid,
-  Cable,
-  MonitorPlay,
   Search,
   MessageSquare,
   Timer,
-  Target,
-  PenLine,
-  Trash2,
-  CopyPlus,
   ArrowUpRight,
   Settings2,
   Server,
@@ -34,10 +28,13 @@ import {
   twitchDeveloperConsole,
 } from "../shared/activity";
 import { widgets } from "../widgets/registry";
-import { copy, go, modal, send } from "./state";
+import { Appearance, Button, Status } from "./System";
+import { Choice } from "./Controls";
+import { obsEndpoint } from "../shared/countdown";
+import { modal, send, go, views } from "./state";
 import { Preview, Toggle } from "./Preview";
 import { MusicSources } from "./MusicSources";
-import { sourceName } from "../shared/services";
+
 import logo from "./spotify.svg";
 export function Header({
   title,
@@ -59,238 +56,36 @@ export function Header({
   );
 }
 const add = (kind: Item["kind"] = "music") => modal({ type: "create", kind });
-function NewButton() {
-  return (
-    <button className="btn primary" onClick={() => add()}>
-      <Plus />
-      {t("New overlay")}
-    </button>
-  );
-}
-function Empty() {
-  return (
-    <div className="empty">
-      <LayoutGrid />
-      <h2>{t("No active overlays")}</h2>
-      <p>{t("Create a widget or enable one in My Overlays.")}</p>
-      <button className="btn" onClick={() => go("Widget Library")}>
-        {t("Browse widgets")}
-      </button>
-    </div>
-  );
-}
-function Summary({ item, player }: { item: Item; player: string }) {
-  return (
-    <div className="summary">
-      <span className="symbol">
-        {item.kind === "countdown" ? (
-          <Timer />
-        ) : item.kind === "chat" ? (
-          <MessageSquare />
-        ) : item.kind === "activity" ? (
-          <BellRing />
-        ) : (
-          <AudioLines />
-        )}
-      </span>
-      <div className="truncate">
-        <h3 className="truncate">{item.name}</h3>
-        <p>
-          {item.kind === "countdown"
-            ? t(item.config.mode)
-            : item.kind === "chat"
-              ? t("Chat")
-              : item.kind === "activity"
-                ? t("Alerts")
-                : t(sourceName(player))}{" "}
-          <span>·</span> {t(item.config.preset)}
-        </p>
-      </div>
-    </div>
-  );
-}
-export function Overview({ studio: s }: { studio: Studio }) {
-  const active = s.items.filter((i) => i.enabled),
-    [idx, choose] = useState(0);
-  const item = active[idx % active.length];
-  return (
-    <div className="page overview">
-      <Header
-        title={t("Overview")}
-        description={t("Manage your overlays and connections.")}
-      >
-        <NewButton />
-      </Header>
-      <div className="row-head">
-        <h2>
-          {t("Active overlays")} <span className="count">{active.length}</span>
-        </h2>
-        {active.length > 1 && (
-          <div className="flex items-center mr-3">
-            <button
-              className="icon"
-              title={t("Previous overlay")}
-              onClick={() => choose((idx + active.length - 1) % active.length)}
-            >
-              <ChevronLeft />
-            </button>
-            <small>
-              {(idx % active.length) + 1} / {active.length}
-            </small>
-            <button
-              className="icon"
-              title={t("Next overlay")}
-              onClick={() => choose(idx + 1)}
-            >
-              <ChevronRight />
-            </button>
-          </div>
-        )}
-        <button className="link" onClick={() => go("My Overlays")}>
-          {t("View all")} <ChevronRight />
-        </button>
-      </div>
-      {item ? (
-        <div className="panel feature">
-          <Preview item={item} track={s.live} expand />
-          <div className="feature-foot">
-            <Summary item={item} player={s.player} />
-            <button className="btn" onClick={() => go("Editor", item.id)}>
-              <SlidersHorizontal />
-              {t("Edit overlay")}
-            </button>
-            <button className="btn" onClick={() => copy(item.id)}>
-              <Copy />
-              {t("Copy OBS URL")}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <Empty />
-      )}
-      <h2 className="quick-title">{t("Quick actions")}</h2>
-      <div className="quick">
-        <button onClick={() => go("Widget Library")}>
-          <span className="symbol">
-            <LayoutGrid />
-          </span>
-          <div>
-            <h3>{t("Widget Library")}</h3>
-            <p>{t("Browse widgets")}</p>
-          </div>
-          <ChevronRight />
-        </button>
-        <button onClick={() => go("Connections")}>
-          <span className="symbol cyan">
-            <Cable />
-          </span>
-          <div>
-            <h3>{t("Connections")}</h3>
-            <p>{t(sourceName(s.player))}</p>
-          </div>
-          <ChevronRight />
-        </button>
-        <button onClick={() => modal({ type: "guide" })}>
-          <span className="symbol peach">
-            <MonitorPlay />
-          </span>
-          <div>
-            <h3>{t("OBS setup")}</h3>
-            <p>{t("Installation guide")}</p>
-          </div>
-          <ChevronRight />
-        </button>
-      </div>
-    </div>
-  );
-}
-export function Overlays({ studio: s }: { studio: Studio }) {
-  return (
-    <div className="page">
-      <Header
-        title={t("My Overlays")}
-        description={t(
-          "Each overlay has its own permanent Browser Source URL.",
-        )}
-      >
-        <NewButton />
-      </Header>
-      {!s.items.length ? (
-        <Empty />
-      ) : (
-        s.items.map((item) => (
-          <div className="panel list-row" key={item.id}>
-            <Summary item={item} player={s.player} />
-            <Toggle
-              label={t("Enable") + " " + item.name}
-              value={item.enabled}
-              onChange={() => send({ type: "toggle", id: item.id })}
-            />
-            <button className="btn" onClick={() => go("Editor", item.id)}>
-              <SlidersHorizontal />
-              {t("Edit")}
-            </button>
-            <button
-              className="icon"
-              title={t("Copy OBS URL")}
-              onClick={() => copy(item.id)}
-            >
-              <Copy />
-            </button>
-            <button
-              className="icon"
-              title={t("Rename")}
-              onClick={() => modal({ type: "rename", item })}
-            >
-              <PenLine />
-            </button>
-            <button
-              className="icon"
-              title={t("Duplicate")}
-              onClick={() =>
-                send({ type: "duplicate", id: item.id }, "Overlay duplicated")
-              }
-            >
-              <CopyPlus />
-            </button>
-            <button
-              className="icon danger"
-              title={t("Delete")}
-              onClick={() => modal({ type: "delete", item })}
-            >
-              <Trash2 />
-            </button>
-          </div>
-        ))
-      )}
-    </div>
-  );
-}
-const future = [
-  {
-    name: "Follower Goal",
-    category: "Social",
-    description: "Track your next community milestone.",
-    icon: Target,
-  },
-];
+export { Overview, Overlays } from "./Home";
 export function Library({ studio: s }: { studio: Studio }) {
-  const [search, setSearch] = useState(""),
-    [category, filter] = useState("All"),
+  const [search, setSearch] = useState(views.library.query),
+    [category, filter] = useState(views.library.category),
     [samples] = useState(() =>
       Object.values(widgets).map((w) => makeItem(w.name, w.id)),
     );
+  useEffect(() => {
+    views.library = { query: search, category };
+  }, [search, category]);
   const matches = (w: { category: string; name: string }) =>
-    (category === "All" || category === w.category) &&
+    (category === "All" ||
+      category === "Official" ||
+      category === w.category) &&
     (w.name + " " + t(w.name) + " " + t(w.category))
       .toLowerCase()
       .includes(search.trim().toLowerCase());
-  const available = Object.values(widgets).filter(matches),
-    later = future.filter(matches);
+  const available = Object.values(widgets).filter(matches);
+  const packages = useMatches(search, category);
   return (
-    <div className="page">
+    <div
+      className="page"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        void importProject(Array.from(e.dataTransfer.files));
+      }}
+    >
       <Header
-        title={t("Widget Library")}
+        title={tr("Library", "Библиотека")}
         description={t("Find a widget to add to your stream.")}
       >
         <label className="field search">
@@ -303,12 +98,14 @@ export function Library({ studio: s }: { studio: Studio }) {
           />
         </label>
       </Header>
-      <div className="tabs">
+      <CommunityTools />
+      <div className="tabs cr-categories">
         {Array.from(
           new Set([
             "All",
+            "Official",
+            "Community",
             ...Object.values(widgets).map((w) => w.category),
-            ...future.map((w) => w.category),
           ]),
         ).map((tab) => (
           <button
@@ -316,13 +113,20 @@ export function Library({ studio: s }: { studio: Studio }) {
             aria-pressed={tab === category}
             onClick={() => filter(tab)}
           >
-            {t(tab)}
+            {tab === "Official"
+              ? tr("Official", "Официальные")
+              : tab === "Community"
+                ? tr("Community", "Сообщество")
+                : t(tab)}
           </button>
         ))}
       </div>
       <div className="library">
+        {packages.map((info) => (
+          <CommunityCard key={info.manifest.id} info={info} />
+        ))}
         {available.map((w) => (
-          <article key={w.id} className="panel">
+          <article key={w.id} data-kind={w.id} className="panel official">
             <Preview
               item={samples.find((x) => x.kind === w.id)!}
               track={s.demo}
@@ -362,22 +166,8 @@ export function Library({ studio: s }: { studio: Studio }) {
             </footer>
           </article>
         ))}
-        {later.map(({ name, description, icon: Icon }) => (
-          <article key={name} className="panel">
-            <div className="future">
-              <Icon />
-            </div>
-            <footer>
-              <div>
-                <h3>{t(name)}</h3>
-                <p>{t(description)}</p>
-              </div>
-              <small className="soon">{t("Coming Soon")}</small>
-            </footer>
-          </article>
-        ))}
       </div>
-      {!available.length && !later.length && (
+      {!available.length && !packages.length && (
         <div className="empty">
           <Search />
           {t("No matching widgets")}
@@ -396,7 +186,7 @@ function TwitchConnection({ studio: s }: { studio: Studio }) {
     <section className="panel connect mb-4">
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2">
-          <Twitch color="#ad8aff" />
+          <Twitch />
           Twitch {login && "· " + login}
         </h2>
         <span className={"status " + connection}>
@@ -497,6 +287,113 @@ function TwitchConnection({ studio: s }: { studio: Studio }) {
     </section>
   );
 }
+function OBSConnection({ studio: s }: { studio: Studio }) {
+  const [host, setHost] = useState(s.obsEndpoint.host),
+    [port, setPort] = useState(String(s.obsEndpoint.port)),
+    [password, setPassword] = useState(""),
+    [busy, setBusy] = useState(false),
+    [error, fail] = useState("");
+  const { connected, current, version } = s.obsStatus;
+  const endpoint = { host, port: Number(port) };
+  async function connect() {
+    fail("");
+    setBusy(true);
+    try {
+      const status = await window.studio.obs(
+        "connections",
+        connected
+          ? { op: "disconnect" }
+          : { op: "connect", endpoint, password: password || undefined },
+      );
+      if (status.error) fail(t(status.error));
+    } catch (e) {
+      fail(t(String(e).split("Error: ").pop() ?? "OBS unavailable"));
+    } finally {
+      setPassword("");
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="panel connect obs-connect">
+      <div className="cr-line justify-between">
+        <h2 className="cr-line">
+          <MonitorPlay /> OBS WebSocket
+        </h2>
+        <Status
+          ok={connected}
+          error={!!(error || s.obsStatus.error)}
+          label={t(
+            connected
+              ? "connected"
+              : error || s.obsStatus.error
+                ? "error"
+                : "disconnected",
+          )}
+        />
+      </div>
+      <p>
+        {tr(
+          "Optional. Connect for scene information and Countdown transitions. Browser Sources work without WebSocket.",
+          "Необязательно. Подключите для просмотра сцен и переходов Countdown. Источники «Браузер» работают и без WebSocket.",
+        )}
+      </p>
+      {connected ? (
+        <p className="select-text">
+          OBS {version} · {current?.name}
+        </p>
+      ) : (
+        <>
+          <p>{t("OBS → Tools → WebSocket Server Settings")}</p>
+          <div className="cr-line">
+            <label className="stack grow">
+              {tr("Host", "Адрес")}
+              <input
+                className="field"
+                value={host}
+                onChange={(e) => setHost(e.target.value.trim())}
+              />
+            </label>
+            <label className="stack">
+              {tr("Port", "Порт")}
+              <input
+                type="number"
+                min={1}
+                max={65535}
+                className="field port"
+                value={port}
+                onChange={(e) => setPort(e.target.value)}
+              />
+            </label>
+            <label className="stack grow">
+              {t("OBS password")}
+              <input
+                className="field"
+                type="password"
+                autoComplete="off"
+                maxLength={512}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
+          </div>
+        </>
+      )}
+      {(error || s.obsStatus.error) && (
+        <p role="alert" className="warn">
+          {error || t(s.obsStatus.error)}
+        </p>
+      )}
+      <Button
+        className="mt-4"
+        busy={busy}
+        disabled={!connected && !obsEndpoint.safeParse(endpoint).success}
+        onClick={connect}
+      >
+        {connected ? t("Disconnect") : tr("Connect OBS", "Подключить OBS")}
+      </Button>
+    </section>
+  );
+}
 export function Connections({ studio: s }: { studio: Studio }) {
   const [clientId, setClient] = useState(s.clientId),
     sp = s.spotify;
@@ -504,12 +401,33 @@ export function Connections({ studio: s }: { studio: Studio }) {
     busy = sp.connection === "loading";
   const valid = /^[a-zA-Z0-9]{32}$/.test(clientId);
   return (
-    <div className="page">
+    <div className="page integrations">
       <Header
         title={t("Connections")}
         description={t("Manage music and stream events.")}
       />
+      <div className="jump-links">
+        {["Windows", "Twitch", "Spotify", "OBS"].map((n, i) => (
+          <button
+            key={n}
+            className="link"
+            onClick={() =>
+              document
+                .querySelector(
+                  [".windows-player", ".connect", ".spotify", ".obs-connect"][
+                    i
+                  ],
+                )
+                ?.closest(".panel")
+                ?.scrollIntoView({ block: "start" })
+            }
+          >
+            {n}
+          </button>
+        ))}
+      </div>
       <MusicSources studio={s} />
+      <h2 className="quick-title">{tr("Accounts & OBS", "Аккаунты и OBS")}</h2>
       <TwitchConnection studio={s} />
       <div className="panel connect">
         <div className="flex items-center justify-between">
@@ -608,6 +526,7 @@ export function Connections({ studio: s }: { studio: Studio }) {
           )}
         </div>
       </div>
+      <OBSConnection studio={s} />
     </div>
   );
 }
@@ -626,12 +545,43 @@ export function Settings({ studio: s }: { studio: Studio }) {
       "Settings saved",
     );
   return (
-    <div className="page">
+    <div className="page prefs">
       <Header
         title={t("Settings")}
         description={t("Configure the local server and desktop behavior.")}
       />
-      <h2>{t("Local server")}</h2>
+      <h2>{t("Appearance")}</h2>
+      <div className="panel settings">
+        <div className="list-row">
+          <Palette />
+          <div className="grow">
+            <h3>{tr("Theme", "Тема")}</h3>
+            <p>
+              {tr(
+                "Only changes the app interface.",
+                "Меняет только интерфейс приложения.",
+              )}
+            </p>
+          </div>
+          <Appearance />
+        </div>
+        <div className="list-row">
+          <Languages />
+          <h3 className="grow">{tr("Language", "Язык")}</h3>
+          <Choice
+            label={tr("Language", "Язык")}
+            value={s.language === "ru" ? "Русский" : "English"}
+            options={["English", "Русский"]}
+            onChange={(v) =>
+              send({
+                type: "language",
+                language: v === "English" ? "en" : "ru",
+              })
+            }
+          />
+        </div>
+      </div>
+      <h2 className="quick-title">{t("Local server")}</h2>
       <div className="panel settings">
         <div className="list-row">
           <Server />
@@ -702,6 +652,41 @@ export function Settings({ studio: s }: { studio: Studio }) {
           />
         </div>
       </div>
+      <h2 className="quick-title">
+        {tr("Storage & connections", "Данные и подключения")}
+      </h2>
+      <div className="panel settings">
+        <div className="list-row">
+          <Server />
+          <div className="grow">
+            <h3>{tr("Local projects", "Локальные проекты")}</h3>
+            <p>
+              {tr(
+                "Projects stay on this computer. Export .owidget files in Creator Studio.",
+                "Проекты хранятся на этом компьютере. Экспортируйте .owidget в Creator Studio.",
+              )}
+            </p>
+          </div>
+          <Button onClick={() => go("Creator Studio")}>Creator Studio</Button>
+        </div>
+        <div className="list-row">
+          <MonitorPlay />
+          <h3 className="grow">Windows · Spotify · Twitch · OBS</h3>
+          <Button onClick={() => go("Connections")}>
+            {tr("Manage services", "Управление сервисами")}
+          </Button>
+        </div>
+      </div>
+      <footer className="about cr-line">
+        <i className="brand-mark" />
+        <div>
+          <h3>Overlay Studio 2.0</h3>
+          <p>Creator Update · Make it yours.</p>
+        </div>
+        <button className="link ml-auto" onClick={() => go("Developer Center")}>
+          Developer Center <ArrowUpRight />
+        </button>
+      </footer>
     </div>
   );
 }

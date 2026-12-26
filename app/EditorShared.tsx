@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, Copy } from "lucide-react";
 import { t } from "../shared/i18n";
 import type { Item } from "../shared/model";
-import { copy, go, send } from "./state";
+import { copy, returnToList, send } from "./state";
 
 export function useWidgetConfig<C extends Item["config"]>(
   id: string,
@@ -45,7 +45,7 @@ export function EditorHeader({ item, saved }: { item: Item; saved: string }) {
       <button
         className="icon"
         title={t("Back to overlays")}
-        onClick={() => go("My Overlays")}
+        onClick={returnToList}
       >
         <ArrowLeft />
       </button>

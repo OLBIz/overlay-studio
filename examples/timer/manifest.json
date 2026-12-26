@@ -1,0 +1,22 @@
+{
+  "manifestVersion": 1,
+  "preview": "preview.png",
+  "id": "creator.timer",
+  "name": "Custom Countdown",
+  "version": "1.0.0",
+  "author": "Overlay Studio",
+  "dimensions": {
+    "width": 640,
+    "height": 200
+  },
+  "entry": "index.html",
+  "permissions": [
+    "timer.read"
+  ],
+  "sdkVersion": "1.0",
+  "description": "A smooth progress bar driven by an existing Countdown.",
+  "editor": {
+    "mode": "native",
+    "schema": "settings.json"
+  }
+}

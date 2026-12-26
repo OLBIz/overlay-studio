@@ -34,9 +34,9 @@ try {
   await p.getByLabel("HTTP port").fill("27321");
   await p.getByRole("button", { name: /^(Apply|Start server)$/ }).click();
   await p.getByText("Server online").waitFor();
-  await click("Overview");
+  await click("Home");
   await shot("overview");
-  await click("Widget Library");
+  await click("Library");
   await shot("library");
   await click("Tools");
   await p.getByText("Countdown", { exact: true }).waitFor();
@@ -123,6 +123,7 @@ try {
     () => document.querySelector(".widget-box")?.offsetWidth === 389,
   );
   await click("Reset to defaults");
+  await click("Confirm");
   await obs.waitForFunction(
     () => document.querySelector(".widget-box")?.offsetWidth === 800,
   );
@@ -216,7 +217,7 @@ try {
   });
   await click("Follow Windows");
   await obs.locator(".island").waitFor({ state: "detached" });
-  await click("Overview");
+  await click("Home");
   await click("Edit overlay");
   await click("Show Spotify track in OBS");
   await obs.getByText("Track from Windows", { exact: true }).waitFor();
@@ -280,7 +281,7 @@ try {
   await obs
     .locator(".cover img[src^='data:image/webp']")
     .evaluate((el) => el.decode());
-  await click("Overview");
+  await click("Home");
   const bars = ".live-eq i:nth-child(4)";
   const pulse = async (page, expected) =>
     page.waitForFunction(
@@ -344,7 +345,7 @@ try {
   await p
     .locator('[aria-label="Minimize to system tray"][aria-checked="false"]')
     .waitFor();
-  await click("My Overlays");
+  await click("My Widgets");
   await shot("overlays");
   await p.getByTitle("Duplicate", { exact: true }).first().click();
   await p.getByText("Test scene copy", { exact: true }).waitFor();
@@ -368,7 +369,7 @@ try {
   assert.equal(await obs.evaluate(() => performance.timeOrigin), nav);
   await click("Русский");
   await click("Светлая тема");
-  await click("Обзор");
+  await click("Главная");
   await shot("light");
   await click("Редактировать");
   await shot("ru-editor");
@@ -396,14 +397,14 @@ try {
   app = await launch();
   const p2 = await app.firstWindow();
   p2.setDefaultTimeout(7000);
-  await p2.getByRole("button", { name: "Мои оверлеи" }).waitFor();
+  await p2.getByRole("button", { name: "Мои виджеты" }).waitFor();
   assert.equal(await p2.locator("html").getAttribute("data-theme"), "light");
   await p2.getByRole("button", { name: "Тёмная тема" }).click();
   await p2.getByRole("button", { name: "English" }).click();
   await p2.getByRole("button", { name: "Connections", exact: true }).click();
   await p2.getByTitle("Unlink player").click();
   await p2.getByTitle("Unlink player").waitFor({ state: "detached" });
-  await p2.getByRole("button", { name: "My Overlays" }).click();
+  await p2.getByRole("button", { name: "My Widgets" }).click();
   await p2.getByText("Test scene", { exact: true }).waitFor();
   await obs.locator('.island[data-preset="Solid"]').waitFor();
   assert.equal(await obs.evaluate(() => performance.timeOrigin), nav);

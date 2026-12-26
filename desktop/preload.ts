@@ -1,5 +1,19 @@
-import { contextBridge, ipcRenderer } from "electron";
+import type { CreatorAPI, Command } from "../creator/api";
+import { contextBridge, ipcRenderer, webUtils } from "electron";
 import type { Bridge, Studio } from "../shared/model";
+// Set the palette before first paint, without inline script or extra IPC.
+const applyPalette = () => {
+  if (!document.documentElement) return;
+  document.documentElement.dataset.theme = process.argv.includes(
+    "--studio-theme=light",
+  )
+    ? "light"
+    : "dark";
+  startup.disconnect();
+};
+const startup = new MutationObserver(applyPalette);
+startup.observe(document, { childList: true });
+applyPalette();
 const api: Bridge = {
   clock: (id, cmd) => ipcRenderer.invoke("clock", id, cmd),
   obs: (id, req) => ipcRenderer.invoke("obs", id, req),
@@ -36,3 +50,22 @@ const api: Bridge = {
   },
 };
 contextBridge.exposeInMainWorld("studio", api);
+const creator: CreatorAPI = {
+  run: (cmd: Command) => {
+    if (cmd.op === "import" && cmd.kind === "drop")
+      throw Error("Use a file drop");
+    return ipcRenderer.invoke("creator", cmd);
+  },
+  drop: (files) =>
+    ipcRenderer.invoke("creator", {
+      op: "import",
+      kind: "drop",
+      paths: files.map((f) => webUtils.getPathForFile(f)),
+    }),
+  watch: (fn) => {
+    const listen = (_: unknown, notice: Parameters<typeof fn>[0]) => fn(notice);
+    ipcRenderer.on("creator-notice", listen);
+    return () => ipcRenderer.off("creator-notice", listen);
+  },
+};
+contextBridge.exposeInMainWorld("creator", creator);

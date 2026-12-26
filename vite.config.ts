@@ -14,6 +14,7 @@ export default defineConfig({
     coverage: {
       include: [
         "server/**/*.ts",
+        "creator/**/*.ts",
         "providers/**/*.ts",
         "shared/**/*.ts",
         "desktop/store.ts",

@@ -31,7 +31,15 @@ function bounded<T>(client: OBSWebSocket, request: Promise<T>) {
   });
 }
 export class ObsAdapter {
-  status: ObsStatus = offline;
+  private snapshot: ObsStatus = offline;
+  onStatus?: () => void;
+  get status() {
+    return this.snapshot;
+  }
+  set status(value: ObsStatus) {
+    this.snapshot = value;
+    this.onStatus?.();
+  }
   private client?: OBSWebSocket;
   private retry?: ReturnType<typeof setTimeout>;
   private refreshTimer?: ReturnType<typeof setTimeout>;

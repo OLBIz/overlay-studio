@@ -30,7 +30,7 @@ try {
   await click("Settings");
   await page.getByLabel("HTTP port").fill("27325");
   await page.getByRole("button", { name: /^(Apply|Start server)$/ }).click();
-  await click("Widget Library");
+  await click("Library");
   await click("Chat");
   await shot("library");
   await click("Add overlay");

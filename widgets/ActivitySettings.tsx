@@ -1,8 +1,8 @@
+import { Reset } from "../app/Reset";
 import { Row, slider, textField } from "../app/SettingFields";
 import { useState, type ReactNode } from "react";
 import {
   ChevronDown,
-  RotateCcw,
   Volume2,
   Upload,
   SlidersHorizontal,
@@ -331,13 +331,7 @@ export function ActivitySettings({ value: c, change, audio }: Props) {
           )}
         </section>
       ))}
-      <button
-        className="btn reset"
-        onClick={() => change(structuredClone(defaults))}
-      >
-        <RotateCcw />
-        {t("Reset to defaults")}
-      </button>
+      <Reset apply={() => change(structuredClone(defaults))} />
     </aside>
   );
 }

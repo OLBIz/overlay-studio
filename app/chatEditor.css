@@ -60,10 +60,10 @@
 .chat-placeholder,
 .chat-fit {
   position: absolute;
-  background: #15151ee0;
-  color: #e2dff2;
+  background: var(--surface);
+  color: var(--ink);
   font-size: 12px;
-  border: 1px solid #ffffff1a;
+  border: 1px solid var(--line);
   border-radius: 9px;
   padding: 7px 12px;
 }
@@ -71,12 +71,12 @@
   left: 12px;
   bottom: 12px;
   font-size: 11px;
-  color: #ccc9d8;
+  color: var(--muted);
   padding: 4px 8px;
 }
 .chat-fit:hover {
-  background: #30284a;
-  color: #fff;
+  background: var(--selected);
+  color: var(--ink);
 }
 .chat-workspace .stage.chat-stage {
   min-height: 290px;
@@ -87,8 +87,8 @@
   transition: background 0.16s ease;
 }
 .chat-stage .sc-text[role="button"]:is(:hover, :focus-visible) {
-  background: #c4b5fd2e;
-  outline: 1px solid #c4b5fd66;
+  background: var(--selected);
+  outline: 1px solid var(--selection);
 }
 .chat-row .field {
   flex: 1;

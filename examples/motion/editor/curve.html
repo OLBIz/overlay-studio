@@ -1,0 +1,31 @@
+<!doctype html>
+<style>
+body{font:13px system-ui;color:#eee;background:#19191e;padding:12px;margin:0;border-radius:12px}
+svg{display:block;margin:auto;touch-action:none;cursor:crosshair;background:radial-gradient(#ffffff25 1px,transparent 1px) 0 0/14px 14px}
+</style>
+<b>Drag the handle</b>
+<svg viewBox="-12 -12 224 224" width="100%" height="235">
+ <path fill="none" stroke="#c4b5fd" stroke-width="4"/>
+ <line x1="0" y1="200" stroke="#fff9"/>
+ <circle r="9" fill="#ff93ce"/>
+</svg><output></output>
+<script>
+const svg=document.querySelector("svg");
+function draw({x,y}){
+ const a=x*200,b=200-y*200;
+ svg.querySelector("path").setAttribute("d","M0 200 C"+a+" "+b+" 140 180 200 0");
+ for(const [selector,attr,n] of [["circle","cx",a],["circle","cy",b],["line","x2",a],["line","y2",b]])svg.querySelector(selector).setAttribute(attr,n);
+ document.querySelector("output").textContent="cubic-bezier("+x+", "+y+", .7, .1)";
+}
+let next,queued=false;
+function move(e){
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+ const clamp=v=>Math.max(0,Math.min(1,Math.round(v*100)/100));
+ next={x:clamp(p.x/200),y:clamp(1-p.y/200)};
+ draw(next);
+ if(!queued){queued=true;setTimeout(()=>{queued=false;Overlay.settings.set(next)},45)}
+}
+svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);move(e)};
+svg.onpointermove=e=>{if(svg.hasPointerCapture(e.pointerId))move(e)};
+Overlay.onReady(async()=>{draw(await Overlay.settings.getCurrent());Overlay.settings.onChange(draw)});
+</script>

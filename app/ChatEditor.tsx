@@ -1,3 +1,4 @@
+import { InspectorResize, Zoom } from "./System";
 import {
   useEffect,
   useLayoutEffect,
@@ -44,6 +45,7 @@ export function ChatEditor({ item }: { item: ChatItem }) {
   const [testing, test] = useState(!studio.twitch.chat);
   const [scenario, choose] = useState<ChatScenario>("Message");
   const [text, write] = useState("");
+  const [magnify, magnification] = useState(0);
   const [bg, select] = useState("Checkerboard"),
     [custom, tint] = useState("#342d48");
   const [fit, zoom] = useState(1),
@@ -174,14 +176,14 @@ export function ChatEditor({ item }: { item: ChatItem }) {
             }
             style={{
               background:
-                bg === "Light" ? "#eeeef2" : bg === "Dark" ? "#101013" : custom,
+                bg === "Light" ? "#ffffff" : bg === "Dark" ? "#000000" : custom,
             }}
             ref={ref}
           >
             <div
               className="stage-fit"
               style={{
-                transform: "scale(" + (actual ? 1 : fit) + ")",
+                transform: "scale(" + (actual ? 1 : magnify || fit) + ")",
                 alignSelf:
                   actual && config.direction === "Up"
                     ? "end"
@@ -211,14 +213,21 @@ export function ChatEditor({ item }: { item: ChatItem }) {
                 )}
               </span>
             )}
-            {fit < 1 && (
+            <Zoom
+              value={actual ? 1 : magnify}
+              set={(n) => {
+                setActual(false);
+                magnification(n);
+              }}
+            />
+            {fit < 1 && !magnify && (
               <button
                 className="chat-fit"
                 aria-pressed={actual}
                 title={t(actual ? "Fit preview" : "Actual size")}
                 onClick={() => setActual(!actual)}
               >
-                {actual ? 100 : Math.round(fit * 100)}%
+                {actual ? 100 : Math.round((magnify || fit) * 100)}%
               </button>
             )}
           </div>
@@ -371,6 +380,7 @@ export function ChatEditor({ item }: { item: ChatItem }) {
             </div>
           </div>
         </div>
+        <InspectorResize />
         <ChatSettings value={config} change={change} />
       </div>
     </div>

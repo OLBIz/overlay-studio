@@ -1,7 +1,9 @@
+import { Reset } from "../app/Reset";
+import { InspectorSection } from "../app/System";
 import { useStudio } from "../app/state";
 import { Choice, ColorField } from "../app/Controls";
 import { t } from "../shared/i18n";
-import { RotateCcw } from "lucide-react";
+
 import { defaults, type Config } from "./schema";
 import { Toggle } from "../app/Preview";
 import type { ReactNode } from "react";
@@ -128,8 +130,7 @@ export function MusicSettings({ value: c, change }: Props) {
   }
   return (
     <>
-      <section>
-        <h3>{t("Style preset")}</h3>
+      <InspectorSection title={t("Style preset")}>
         <div className="segments">
           {(["Glass", "Solid", "Adaptive"] as const).map((p) => (
             <button
@@ -147,9 +148,8 @@ export function MusicSettings({ value: c, change }: Props) {
             </button>
           ))}
         </div>
-      </section>
-      <section>
-        <h3>{t("Layout")}</h3>
+      </InspectorSection>
+      <InspectorSection title={t("Layout")}>
         {slider("width", "Width", 280, 620, 1)}
         {toggle("fitSource", "Fit OBS source")}
         {!c.fitSource && slider("scale", "Scale", 0.5, 2, 0.05, "%")}
@@ -162,9 +162,8 @@ export function MusicSettings({ value: c, change }: Props) {
         {slider("radius", "Corner radius", 0, 48, 1)}
         {select("font", "Font", ["Inter", "Segoe UI", "Georgia", "Consolas"])}
         {select("artwork", "Cover art", ["Left", "Right", "Hidden"])}
-      </section>
-      <section>
-        <h3>{t("Appearance")}</h3>
+      </InspectorSection>
+      <InspectorSection title={t("Appearance")}>
         {toggle("automatic", "Colors from artwork")}
         {!c.automatic && (
           <>
@@ -173,9 +172,8 @@ export function MusicSettings({ value: c, change }: Props) {
           </>
         )}
         {slider("opacity", "Opacity", 0, 1, 0.01, "%")}
-      </section>
-      <section>
-        <h3>{t("Elements")}</h3>
+      </InspectorSection>
+      <InspectorSection title={t("Elements")}>
         {toggle("label", "Now playing label")}
         {toggle("artist", "Artist")}
         {toggle("showSpotifyTrack", "Spotify track in OBS")}
@@ -193,17 +191,13 @@ export function MusicSettings({ value: c, change }: Props) {
             <p className="fit-info">{t(meterInfo)}</p>
           </>
         )}
-      </section>
-      <section>
-        <h3>{t("Motion & behavior")}</h3>
+      </InspectorSection>
+      <InspectorSection title={t("Motion & behavior")}>
         {slider("speed", "Speed", 0.5, 2, 0.1, "×")}
         {select("pause", "On pause", ["Collapse", "Keep visible", "Hide"])}
         {slider("hideAfter", "Hide after", 0, 120, 1, "s")}
-      </section>
-      <button className="btn reset" onClick={() => change({ ...defaults })}>
-        <RotateCcw />
-        {t("Reset to defaults")}
-      </button>
+      </InspectorSection>
+      <Reset apply={() => change(structuredClone(defaults))} />
     </>
   );
 }

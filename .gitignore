@@ -1,6 +1,7 @@
 node_modules/
 release/
 dist/
+!examples/retro/dist/
 coverage/
 *.log
 .env

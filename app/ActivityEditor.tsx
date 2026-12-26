@@ -1,3 +1,4 @@
+import { InspectorResize, Zoom } from "./System";
 import {
   useEffect,
   useLayoutEffect,
@@ -69,6 +70,7 @@ function Stage({
 }) {
   const frame = useSyncExternalStore(queue.subscribe, queue.snapshot);
   const ref = useRef<HTMLDivElement>(null);
+  const [magnify, magnification] = useState(0);
   const [bg, setBg] = useState("Checkerboard"),
     [custom, setColor] = useState("#342d48"),
     [fit, setFit] = useState(1);
@@ -87,7 +89,7 @@ function Stage({
     observer.observe(node);
     return () => observer.disconnect();
   }, [size.width, size.height]);
-  const tint = bg === "Dark" ? "#101013" : bg === "Light" ? "#eeeeF2" : custom;
+  const tint = bg === "Dark" ? "#000000" : bg === "Light" ? "#ffffff" : custom;
   const [example] = useState(() => sample("follower"));
   const display =
     pinned && !frame.events.length
@@ -133,7 +135,10 @@ function Stage({
           onChange={setBg}
         />
       </div>
-      <div className="stage-fit" style={{ transform: "scale(" + fit + ")" }}>
+      <div
+        className="stage-fit"
+        style={{ transform: "scale(" + (magnify || fit) + ")" }}
+      >
         <StreamActivity
           config={
             pinned && !frame.events.length
@@ -143,9 +148,12 @@ function Stage({
           frame={display}
         />
       </div>
+      <Zoom value={magnify} set={magnification} />
       <small className="dims">
         {size.width} × {size.height} px
-        {fit < 1 ? " · " + Math.round(fit * 100) + "%" : ""}
+        {fit < 1 || magnify
+          ? " · " + Math.round((magnify || fit) * 100) + "%"
+          : ""}
       </small>
     </div>
   );
@@ -407,6 +415,7 @@ export function ActivityEditor({ item }: { item: ActivityItem }) {
             <ArrowUpRight />
           </button>
         </div>
+        <InspectorResize />
         <ActivitySettings value={config} change={change} audio={audio} />
       </div>
     </div>

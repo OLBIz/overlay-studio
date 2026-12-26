@@ -1,0 +1,20 @@
+{
+  "manifestVersion": 1,
+  "preview": "preview.png",
+  "id": "creator.clock",
+  "name": "Custom Clock",
+  "version": "1.0.0",
+  "author": "Overlay Studio",
+  "dimensions": {
+    "width": 520,
+    "height": 184
+  },
+  "entry": "index.html",
+  "permissions": [],
+  "sdkVersion": "1.0",
+  "description": "Local time, day and date. Works offline.",
+  "editor": {
+    "mode": "native",
+    "schema": "settings.json"
+  }
+}

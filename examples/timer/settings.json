@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "groups": [
+    {
+      "id": "look",
+      "label": "Custom Countdown",
+      "fields": [
+        {
+          "id": "accent",
+          "type": "color",
+          "label": "Accent",
+          "default": "#ffcb75"
+        },
+        {
+          "id": "caption",
+          "type": "text",
+          "label": "Caption",
+          "default": "BACK IN"
+        },
+        {
+          "id": "style",
+          "type": "preset",
+          "label": "Preset",
+          "presets": {
+            "Sun": {
+              "accent": "#ffcb75",
+              "caption": "BACK IN"
+            },
+            "Mint": {
+              "accent": "#95f3cb",
+              "caption": "STARTING IN"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -82,7 +82,7 @@ try {
     shell.openExternal = globalThis.activityOriginalOpen;
     globalThis.fetch = globalThis.activityOriginalFetch;
   });
-  await click("Widget Library");
+  await click("Library");
   await shot("library");
   await click("Alerts");
   await click("Add overlay");

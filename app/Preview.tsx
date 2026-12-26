@@ -1,8 +1,10 @@
 import { language, t } from "../shared/i18n";
 import { useLayoutEffect, useRef, useState } from "react";
-import { Maximize2, Image as ImageIcon, Grid2X2, Check } from "lucide-react";
+import { Maximize2, Check } from "lucide-react";
 import type { Item, Playback } from "../shared/model";
 import { widgets } from "../widgets/registry";
+import { Zoom } from "./System";
+import { Choice } from "./Controls";
 import { modal } from "./state";
 export function Preview({
   item,
@@ -19,7 +21,8 @@ export function Preview({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [fit, resize] = useState(1),
-    [grid, setGrid] = useState(false);
+    [bg, setGrid] = useState("Landscape"),
+    [magnify, magnification] = useState(0);
   const { width } = item.config;
   const scale =
     item.kind === "music" && item.config.fitSource ? 1 : item.config.scale;
@@ -36,7 +39,7 @@ export function Preview({
         Math.min(
           mini ? 0.74 : 1,
           (el.clientWidth - 34) / (width * scale),
-          (el.clientHeight - 44) / (height * scale),
+          (el.clientHeight - (mini ? 16 : 68)) / (height * scale),
         ),
       );
     }
@@ -49,12 +52,19 @@ export function Preview({
     Chat = widgets.chat.preview,
     Activity = widgets.activity.preview;
   return (
-    <div ref={ref} className={"stage " + (grid ? "grid-bg" : "")}>
+    <div
+      ref={ref}
+      className={"stage " + (bg === "Checkerboard" ? "grid-bg" : "")}
+      style={{
+        background:
+          bg === "Light" ? "white" : bg === "Dark" ? "black" : undefined,
+      }}
+    >
       {!mini && (
         <div className="badge">
           <i className="dot" />
           {t(
-            item.kind !== "music"
+            item.kind !== "music" || track.providerId === "demo"
               ? "Demo preview"
               : ["windows-private", "spotify"].includes(track.providerId)
                 ? "Private preview"
@@ -67,13 +77,12 @@ export function Preview({
       {(expand || editor) && (
         <div className="stage-actions">
           {editor && (
-            <button
-              className="icon"
-              title={t(grid ? "Show landscape" : "Show transparency grid")}
-              onClick={() => setGrid(!grid)}
-            >
-              {grid ? <ImageIcon /> : <Grid2X2 />}
-            </button>
+            <Choice
+              label={t("Preview background")}
+              value={bg}
+              onChange={setGrid}
+              options={["Landscape", "Checkerboard", "Light", "Dark"]}
+            />
           )}
           {expand && (
             <button
@@ -86,7 +95,10 @@ export function Preview({
           )}
         </div>
       )}
-      <div className="stage-fit" style={{ transform: "scale(" + fit + ")" }}>
+      <div
+        className="stage-fit"
+        style={{ transform: "scale(" + (magnify || fit) + ")" }}
+      >
         {item.kind === "countdown" ? (
           <widgets.countdown.preview
             config={item.config}
@@ -104,12 +116,16 @@ export function Preview({
           <Music track={track} config={{ ...item.config, scale }} />
         )}
       </div>
+      {editor && <Zoom value={magnify} set={magnification} />}
       {editor && (
         <small className="dims">
           {item.kind === "music" && item.config.fitSource
             ? "OBS · 800 × " + Math.ceil((800 * 96) / width)
             : Math.ceil(width * scale) + " × " + Math.ceil(96 * scale)}{" "}
-          {t("px")} {fit < 1 ? " · " + Math.round(fit * 100) + "%" : ""}
+          {t("px")}{" "}
+          {fit < 1 || magnify
+            ? " · " + Math.round((magnify || fit) * 100) + "%"
+            : ""}
         </small>
       )}
     </div>

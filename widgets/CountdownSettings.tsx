@@ -1,3 +1,4 @@
+import { Reset } from "../app/Reset";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   ChevronDown,
@@ -764,6 +765,13 @@ export function CountdownSettings(props: Props) {
           </section>
         );
       })}
+      <Reset
+        disabled={locked}
+        apply={() => {
+          change(structuredClone(defaults));
+          setDuration(String(defaults.duration));
+        }}
+      />
     </aside>
   );
 }

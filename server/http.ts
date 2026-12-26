@@ -6,6 +6,7 @@ import { musicMetadata } from "../shared/model";
 import { soundFile, type ActivityMessage } from "../shared/activity";
 import type { ChatFrame } from "../shared/chat";
 import { emptyChat } from "../shared/chatFeed";
+import type { Host } from "../creator/host";
 import express from "express";
 import { createServer } from "node:http";
 import { join, resolve } from "node:path";
@@ -46,10 +47,12 @@ export class OverlayServer {
     sounds?: string,
     private chatFrame: (id: string) => ChatFrame = emptyChat,
     private clock: (id: string) => ClockFrame | undefined = () => undefined,
+    private creator?: Host,
   ) {
     const ui = resolve(root);
     this.web.disable("x-powered-by");
     this.web.use((req, res, next) => {
+      if (this.creator?.handle(req, res, this.host)) return;
       if (req.headers.host !== this.host) {
         res.sendStatus(403);
         return;
@@ -122,6 +125,7 @@ export class OverlayServer {
       res.sendFile(join(ui, "overlay.html"));
     });
     this.http.on("upgrade", (req, socket, head) => {
+      if (this.creator?.upgrade(req, socket, head, this.host)) return;
       const id = req.url?.match(/^\/ws\/([\da-f-]{36})$/)?.[1];
       if (
         req.headers.host !== this.host ||

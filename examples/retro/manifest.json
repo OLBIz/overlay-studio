@@ -1,0 +1,22 @@
+{
+  "manifestVersion": 1,
+  "preview": "preview.png",
+  "id": "creator.retro",
+  "name": "Retro Cassette",
+  "version": "1.0.0",
+  "author": "Overlay Studio",
+  "dimensions": {
+    "width": 600,
+    "height": 220
+  },
+  "entry": "dist/player.html",
+  "permissions": [
+    "music.read"
+  ],
+  "sdkVersion": "1.0",
+  "description": "A spinning mixtape for your current track.",
+  "editor": {
+    "mode": "native",
+    "schema": "settings.json"
+  }
+}

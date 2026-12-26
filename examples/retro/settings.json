@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "groups": [
+    {
+      "id": "look",
+      "label": "Retro Cassette",
+      "fields": [
+        {
+          "id": "color",
+          "label": "Label",
+          "type": "color",
+          "default": "#ffd18a"
+        },
+        {
+          "id": "spin",
+          "label": "Spin reels",
+          "type": "toggle",
+          "default": true
+        },
+        {
+          "id": "speed",
+          "label": "Rotation",
+          "type": "slider",
+          "min": 1,
+          "max": 10,
+          "default": 3,
+          "unit": "s",
+          "visibleWhen": {
+            "field": "spin",
+            "equals": true
+          }
+        }
+      ]
+    }
+  ]
+}

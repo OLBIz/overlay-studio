@@ -330,7 +330,10 @@ export const action = z.discriminatedUnion("type", [
     op: z.enum(["disconnect", "open", "retry"]),
   }),
   z.object({ type: z.literal("language"), language }),
-  z.object({ type: z.literal("theme"), theme }),
+  z.object({
+    type: z.literal("theme"),
+    theme: z.enum(["light", "dark", "system"]),
+  }),
   z.object({ type: z.literal("scan") }),
   z.object({ type: z.literal("openService"), service }),
   z.object({
@@ -365,6 +368,9 @@ export type Status = { online: boolean; clients: number; error: string };
 export type MeterMode = "off" | "player" | "system" | "unavailable";
 export const levelsSchema = z.array(z.int().min(0).max(100)).length(7);
 export type Studio = Data & {
+  systemTheme: boolean;
+  firstVisit: boolean;
+  obsStatus: Pick<ObsStatus, "connected" | "error" | "version" | "current">;
   twitch: TwitchStatus;
   sources: Record<string, number>;
   meter: MeterMode;

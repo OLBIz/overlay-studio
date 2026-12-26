@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+body{--ink:#b6fbcd;margin:0;font:600 16px system-ui;color:var(--ink);background:#101718;border-radius:32px;padding:26px 35px}
+header{display:flex;justify-content:space-between;letter-spacing:3px;text-transform:uppercase}
+time{font:700 94px/1.12 Consolas;letter-spacing:-4px;color:#f7fcfc}
+i{border-radius:100%;display:inline-block;width:11px;height:11px;background:currentColor;box-shadow:0 0 15px}
+</style>
+<header><span><i></i> Local time</span><span id="day"></span></header>
+<time></time>
+<script>
+let settings={seconds:true,format:"24h"};
+function draw(){
+ const now=new Date();
+ const h=now.getHours(), short=settings.format==="12h";
+ const parts=[short?h%12||12:h,now.getMinutes()];
+ if(settings.seconds)parts.push(now.getSeconds());
+ document.querySelector("time").textContent=parts.map(n=>String(n).padStart(2,"0")).join(":");
+ document.querySelector("#day").textContent=now.toLocaleDateString("en",{weekday:"short",day:"numeric",month:"short"})+(short?h>=12?" PM":" AM":"");
+}
+draw();
+setInterval(draw,250);
+function apply(value){
+ settings=value;
+ document.body.style.setProperty("--ink",value.color);
+ draw();
+}
+window.Overlay?.onReady(async()=>{apply(await Overlay.settings.getCurrent());Overlay.settings.onChange(apply)});
+</script>

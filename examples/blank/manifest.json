@@ -1,0 +1,13 @@
+{
+  "manifestVersion": 1,
+  "id": "creator.blank",
+  "name": "My Widget",
+  "version": "1.0.0",
+  "author": "Overlay Studio",
+  "dimensions": {
+    "width": 640,
+    "height": 360
+  },
+  "entry": "index.html",
+  "permissions": []
+}
