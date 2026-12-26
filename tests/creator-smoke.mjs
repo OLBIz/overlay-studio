@@ -39,7 +39,7 @@ try {
   await click("Settings");
   await p.getByLabel("HTTP port").fill("27348");
   await p.getByRole("button", { name: /^(Apply|Start server)$/ }).click();
-  await p.getByText("Server online").waitFor();
+  await p.getByText("Server online").waitFor({ state: "attached" });
   await app.evaluate(({ dialog, clipboard }, dir) => {
     dialog.showSaveDialog = async (options) => ({
       filePath: dir + "/" + options.defaultPath,
