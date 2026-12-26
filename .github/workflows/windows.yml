@@ -27,11 +27,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.release_tag || github.ref }}
+          ref: ${{ github.ref }}
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: npm
+      - name: Verify release source matches version tag
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        shell: pwsh
+        run: |
+          git diff --exit-code $env:RELEASE_TAG HEAD -- . ':!tests' ':!.github'
+          if ($LASTEXITCODE -ne 0) { throw 'Application source must match the release tag' }
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
