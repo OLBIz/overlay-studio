@@ -2,6 +2,7 @@ import { _electron, chromium } from "playwright-core";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { applyServerPort } from "./server-setup.mjs";
 import assert from "node:assert/strict";
 const profile = mkdtempSync(join(tmpdir(), "countdown-"));
 console.log(profile);
@@ -28,8 +29,7 @@ try {
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
   await click("Settings");
-  await page.getByLabel("HTTP port").fill("27332");
-  await page.getByRole("button", { name: /^(Apply|Start server)$/ }).click();
+  await applyServerPort(page, 27332);
   await click("Library");
   await click("Tools");
   await click("Add overlay");

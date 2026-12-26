@@ -3,6 +3,7 @@ import { build } from "esbuild";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { applyServerPort } from "./server-setup.mjs";
 import assert from "node:assert/strict";
 const dir = mkdtempSync(join(tmpdir(), "creator-workspace-"));
 const folder = join(dir, "compiled");
@@ -42,9 +43,7 @@ try {
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
   await click("Settings");
-  await page.getByLabel("HTTP port").fill("27353");
-  await page.getByRole("button", { name: /^(Apply|Start server)$/ }).click();
-  await page.getByText("Server online").waitFor({ state: "attached" });
+  await applyServerPort(page, 27353);
   await app.evaluate(({ dialog }, folder) => {
     dialog.showOpenDialog = async () => ({ filePaths: [folder] });
   }, folder);

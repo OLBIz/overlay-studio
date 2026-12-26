@@ -2,6 +2,7 @@ import { _electron as electron, chromium } from "playwright-core";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { applyServerPort } from "./server-setup.mjs";
 import assert from "node:assert/strict";
 const dir = mkdtempSync(join(tmpdir(), "overlay-e2e-"));
 const launch = () =>
@@ -31,9 +32,7 @@ try {
   };
   console.log(dir);
   await click("Settings");
-  await p.getByLabel("HTTP port").fill("27321");
-  await p.getByRole("button", { name: /^(Apply|Start server)$/ }).click();
-  await p.getByText("Server online").waitFor({ state: "attached" });
+  await applyServerPort(p, 27321);
   await click("Home");
   await shot("overview");
   await click("Library");
@@ -49,7 +48,7 @@ try {
   await click("Create overlay");
   await click("Copy OBS URL");
   const url = await app.evaluate(({ clipboard }) => clipboard.readText());
-  assert.match(url, /127\.0\.0\.1:\d+\/overlay\/music\//);
+  assert.match(url, /127\.0\.0\.1:27321\/overlay\/music\//);
   const obs = await browser.newPage();
   obs.on("pageerror", (e) => errors.push(String(e)));
   obs.setDefaultTimeout(7000);
@@ -412,9 +411,12 @@ try {
   await p2
     .locator('[aria-label="Minimize to system tray"][aria-checked="false"]')
     .waitFor();
-  await p2.getByLabel("HTTP port").fill("27322");
-  await p2.getByRole("button", { name: "Apply" }).click();
-  await p2.getByText("127.0.0.1:27322", { exact: true }).waitFor({ state: "attached" });
+  // Exercise switching ports while the compact sidebar hides the address.
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].setSize(970, 660),
+  );
+  await p2.locator(".server code").waitFor({ state: "hidden" });
+  await applyServerPort(p2, 27322);
   assert.equal((await fetch(url.replace(":27321/", ":27322/"))).status, 200);
   assert.deepEqual(errors, []);
   console.log("PASS desktop, OBS, persistence");

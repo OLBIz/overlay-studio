@@ -3,6 +3,7 @@ import { _electron as electron, chromium } from "playwright-core";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { applyServerPort } from "./server-setup.mjs";
 import assert from "node:assert/strict";
 const dir = mkdtempSync(join(tmpdir(), "activity-e2e-"));
 console.log(dir);
@@ -26,11 +27,10 @@ try {
     p.getByRole("button", { name, exact: true }).first().click();
   const shot = async (n) => {
     await p.waitForTimeout(550);
-    await p.screenshot({ path: join(dir, n + ".png") });
+    await p.screenshot({ path: join(dir, n + ".png"), timeout: 20000 });
   };
   await click("Settings");
-  await p.getByLabel("HTTP port").fill("27323");
-  await p.getByRole("button", { name: /^(Apply|Start server)$/ }).click();
+  await applyServerPort(p, 27323);
   await click("Connections");
   const client = p.getByRole("textbox", { name: "Twitch Client ID" });
   assert.equal(

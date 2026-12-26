@@ -2,6 +2,7 @@ import { _electron as electron, chromium } from "playwright-core";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { applyServerPort } from "./server-setup.mjs";
 import assert from "node:assert/strict";
 const dir = mkdtempSync(join(tmpdir(), "chat-e2e-"));
 console.log(dir);
@@ -28,8 +29,7 @@ try {
     await page.screenshot({ path: join(dir, name + ".png") });
   };
   await click("Settings");
-  await page.getByLabel("HTTP port").fill("27325");
-  await page.getByRole("button", { name: /^(Apply|Start server)$/ }).click();
+  await applyServerPort(page, 27325);
   await click("Library");
   await click("Chat");
   await shot("library");

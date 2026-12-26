@@ -2,6 +2,7 @@ import { _electron } from "playwright-core";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { applyServerPort } from "./server-setup.mjs";
 import assert from "node:assert/strict";
 const dir = mkdtempSync(join(tmpdir(), "studio-design-"));
 console.log(dir);
@@ -61,9 +62,7 @@ const noOverflow = async () => {
 try {
   await click("Skip");
   await click("Settings");
-  await page.getByLabel("HTTP port").fill("27361");
-  await page.getByRole("button", { name: /^(Apply|Start server)$/ }).click();
-  await page.locator(".server").filter({ hasText: "27361" }).waitFor();
+  await applyServerPort(page, 27361);
   const original = data().items;
   await click("System");
   await system("light");

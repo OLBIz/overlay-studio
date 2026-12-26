@@ -2,6 +2,7 @@ import { _electron, chromium } from "playwright-core";
 import { mkdtempSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { applyServerPort } from "./server-setup.mjs";
 import assert from "node:assert/strict";
 const profile = mkdtempSync(join(tmpdir(), "creator-smoke-"));
 console.log(profile);
@@ -37,9 +38,7 @@ monitor(obs);
 const guest = obs.frameLocator("iframe");
 try {
   await click("Settings");
-  await p.getByLabel("HTTP port").fill("27348");
-  await p.getByRole("button", { name: /^(Apply|Start server)$/ }).click();
-  await p.getByText("Server online").waitFor({ state: "attached" });
+  await applyServerPort(p, 27348);
   await app.evaluate(({ dialog, clipboard }, dir) => {
     dialog.showSaveDialog = async (options) => ({
       filePath: dir + "/" + options.defaultPath,
