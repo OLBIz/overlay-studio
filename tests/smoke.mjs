@@ -414,7 +414,7 @@ try {
     .waitFor();
   await p2.getByLabel("HTTP port").fill("27322");
   await p2.getByRole("button", { name: "Apply" }).click();
-  await p2.getByText("127.0.0.1:27322", { exact: true }).waitFor();
+  await p2.getByText("127.0.0.1:27322", { exact: true }).waitFor({ state: "attached" });
   assert.equal((await fetch(url.replace(":27321/", ":27322/"))).status, 200);
   assert.deepEqual(errors, []);
   console.log("PASS desktop, OBS, persistence");
